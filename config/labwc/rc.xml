@@ -215,7 +215,7 @@
 
     <!-- Win + Shift + N: Open Wi-Fi Captive Portal Login -->
     <keybind key="W-S-n">
-      <action name="Execute" command="/home/tung/.local/bin/portal" />
+      <action name="Execute" command="portal --now" />
     </keybind>
 
     <!-- Win + V: Clipboard history manager -->

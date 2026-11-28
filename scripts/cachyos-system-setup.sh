@@ -11,18 +11,36 @@
 set -euo pipefail
 
 REMOVE_SHELLY=false
+REMOVE_LY=false
+DOCKER_ONDEMAND=false
+INSTALL_LAZYDOCKER=false
+
 for arg in "$@"; do
     case "$arg" in
         --remove-shelly)
             REMOVE_SHELLY=true
             ;;
+        --remove-ly)
+            REMOVE_LY=true
+            ;;
+        --docker-ondemand)
+            DOCKER_ONDEMAND=true
+            ;;
+        --install-lazydocker)
+            INSTALL_LAZYDOCKER=true
+            ;;
+        --polish)
+            REMOVE_LY=true
+            DOCKER_ONDEMAND=true
+            INSTALL_LAZYDOCKER=true
+            ;;
         --help|-h)
-            echo "Usage: sudo bash $0 [--remove-shelly]"
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly]"
             exit 0
             ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: sudo bash $0 [--remove-shelly]" >&2
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly]" >&2
             exit 1
             ;;
     esac
@@ -228,8 +246,28 @@ fi
 rm -f /etc/resolv.conf.pacnew /etc/plymouth/plymouthd.conf.pacsave
 
 # ------------------------------------------------------------------------------
-# 6. Optional Shelly removal
+# 6. Optional 10/10 polish & legacy cleanup
 # ------------------------------------------------------------------------------
+if [ "$REMOVE_LY" = true ] && pacman -Q ly >/dev/null 2>&1; then
+    if systemctl is-enabled greetd.service >/dev/null 2>&1 && pacman -Q noctalia-greeter >/dev/null 2>&1; then
+        echo "==> Removing legacy ly display manager..."
+        pacman -Rns --noconfirm ly
+    else
+        echo "==> Skipping ly removal: greetd/noctalia-greeter not confirmed enabled."
+    fi
+fi
+
+if [ "$DOCKER_ONDEMAND" = true ] && systemctl list-unit-files docker.socket >/dev/null 2>&1; then
+    echo "==> Switching Docker to on-demand socket activation (prevents CVAT from eating RAM at boot)..."
+    systemctl disable docker.service 2>/dev/null || true
+    systemctl enable docker.socket
+fi
+
+if [ "$INSTALL_LAZYDOCKER" = true ]; then
+    echo "==> Installing lazydocker (lightweight terminal UI for Docker)..."
+    pacman -S --needed --noconfirm lazydocker
+fi
+
 if [ "$REMOVE_SHELLY" = true ] && pacman -Q shelly >/dev/null 2>&1; then
     echo "==> Removing shelly..."
     pacman -Rns --noconfirm shelly

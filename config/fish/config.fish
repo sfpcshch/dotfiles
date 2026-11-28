@@ -47,6 +47,28 @@ if status is-interactive
             end
         end
     end
+
+    # Lightweight Docker / CVAT lab helpers (on-demand instead of keeping 18 containers idle)
+    if type -q docker
+        function cvat-up --description "Start CVAT labeling stack"
+            docker compose -f "$HOME/cvat/docker-compose.yml" up -d
+        end
+
+        function cvat-down --description "Stop CVAT labeling stack"
+            docker compose -f "$HOME/cvat/docker-compose.yml" stop
+        end
+
+        function docker-stop-all --description "Stop all running Docker containers"
+            set -l ids (docker ps -q)
+            if test -n "$ids"
+                docker stop $ids
+            end
+        end
+    end
+
+    if type -q lazydocker
+        alias lzd="lazydocker"
+    end
 end
 
 # Hermes Agent command

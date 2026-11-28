@@ -16,12 +16,18 @@ if command -v dbus-update-activation-environment >/dev/null 2>&1; then
 fi
 
 # Start Noctalia Desktop Shell (Taskbar, Launcher, Wallpaper, Notifications, Polkit Agent)
-command -v noctalia >/dev/null 2>&1 && noctalia >>"$_log" 2>&1 &
+if command -v noctalia >/dev/null 2>&1; then
+    noctalia >>"$_log" 2>&1 </dev/null &
+fi
 
 # Launch Fcitx5 input method in pure Wayland mode
-command -v fcitx5 >/dev/null 2>&1 && fcitx5 -d --disable xim,xcb >>"$_log" 2>&1 &
+if command -v fcitx5 >/dev/null 2>&1; then
+    fcitx5 -d --disable xim,xcb >>"$_log" 2>&1 </dev/null &
+fi
 
 # Auto-sync wallpaper & Monet theme in background
-[ -x "$HOME/.local/bin/wallpaper-auto.sh" ] && "$HOME/.local/bin/wallpaper-auto.sh" >>"$_log" 2>&1 &
+if [ -x "$HOME/.local/bin/wallpaper-auto.sh" ]; then
+    "$HOME/.local/bin/wallpaper-auto.sh" >>"$_log" 2>&1 </dev/null &
+fi
 
 exit 0

@@ -53,31 +53,40 @@ fi
 TARGET_WALLPAPER=""
 NEED_REFILL=false
 
-# 3. Handle PREV action (Step backwards in history)
+# 3. Handle PREV action (Step backwards in history, skipping missing entries)
 if [ "$ACTION" = "prev" ]; then
-    if [ "$POS" -gt 1 ]; then
-        NEW_POS=$(( POS - 1 ))
+    NEW_POS=$(( POS - 1 ))
+    while [ "$NEW_POS" -ge 1 ]; do
         TARGET_IMG=$(sed -n "${NEW_POS}p" "$HISTORY_FILE")
-        if [ -f "$TARGET_IMG" ]; then
+        if [ -n "$TARGET_IMG" ] && [ -f "$TARGET_IMG" ]; then
             echo "$NEW_POS" > "$POS_FILE"
             TARGET_WALLPAPER="$TARGET_IMG"
+            break
         fi
-    else
+        NEW_POS=$(( NEW_POS - 1 ))
+    done
+    if [ -z "$TARGET_WALLPAPER" ]; then
         notify-send "Wallpaper" "Already at the oldest wallpaper." >/dev/null 2>&1 &
     fi
 
 # 4. Handle NEXT action
 elif [ "$ACTION" = "next" ]; then
-    # Case 4A: Browsing back in history -> Advance forward towards newest
+    # Case 4A: Browsing back in history -> Advance forward, skipping missing entries
     if [ "$POS" -lt "$TOTAL" ]; then
         NEW_POS=$(( POS + 1 ))
-        TARGET_IMG=$(sed -n "${NEW_POS}p" "$HISTORY_FILE")
-        if [ -f "$TARGET_IMG" ]; then
-            echo "$NEW_POS" > "$POS_FILE"
-            TARGET_WALLPAPER="$TARGET_IMG"
-        fi
-    else
-        # Case 4B: At newest wallpaper -> Fetch NEW image from prefetch pool
+        while [ "$NEW_POS" -le "$TOTAL" ]; do
+            TARGET_IMG=$(sed -n "${NEW_POS}p" "$HISTORY_FILE")
+            if [ -n "$TARGET_IMG" ] && [ -f "$TARGET_IMG" ]; then
+                echo "$NEW_POS" > "$POS_FILE"
+                TARGET_WALLPAPER="$TARGET_IMG"
+                break
+            fi
+            NEW_POS=$(( NEW_POS + 1 ))
+        done
+    fi
+
+    # Case 4B: At newest wallpaper (or remaining entries were missing) -> Fetch NEW image from prefetch pool
+    if [ -z "$TARGET_WALLPAPER" ]; then
         shopt -s nullglob
         pool_files=("$POOL_DIR"/*.jpg "$POOL_DIR"/*.png)
         shopt -u nullglob

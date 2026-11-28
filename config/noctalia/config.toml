@@ -134,6 +134,9 @@ pinned = [ "org.kde.dolphin", "cachyos-pi", "Alacritty", "org.telegram.desktop",
 
 [location]
 auto_locate = false
+custom_schedule = true
+sunrise = "06:00"
+sunset = "18:30"
 
 [weather]
 enabled = false

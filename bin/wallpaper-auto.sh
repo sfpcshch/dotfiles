@@ -73,44 +73,55 @@ cleanup_cache() {
     local max_files="${WALLHAVEN_MAX_FILES:-30}"
     local history_file="$CACHE_DIR/history.log"
     local pos_file="$CACHE_DIR/history.pos"
-    
+    local cycle_lock="${XDG_RUNTIME_DIR:-/tmp}/wallpaper-cycle.lock"
+
     shopt -s nullglob
     local all_imgs=("$CACHE_DIR"/*.jpg "$CACHE_DIR"/*.png)
     shopt -u nullglob
     local count=${#all_imgs[@]}
-    
+
     if [ "$count" -le "$max_files" ]; then
         return 0
     fi
-    
+
     # Identify currently displayed wallpaper (protect from deletion)
     local current_img
-    current_img=$(noctalia msg wallpaper-get 2>/dev/null)
-    
-    # Get oldest images by modification time for pruning
+    current_img=$(noctalia msg wallpaper-get 2>/dev/null || true)
+
+    # Coordinate with wallpaper-cycle.sh before pruning files & rewriting history
+    exec 201>"$cycle_lock"
+    flock 201
+
     local to_remove=$(( count - max_files ))
     local removed=0
-    
+    local tmp_hist tmp_pos
+
     while IFS= read -r old_file; do
         [ "$removed" -ge "$to_remove" ] && break
+        [ -z "$old_file" ] && continue
         [ "$old_file" = "$current_img" ] && continue
         rm -f "$old_file"
-        # Remove corresponding entry from history.log
         if [ -f "$history_file" ]; then
-            grep -vxF "$old_file" "$history_file" > "${history_file}.tmp" && \
-                mv "${history_file}.tmp" "$history_file"
+            tmp_hist=$(mktemp "${history_file}.tmp.XXXXXX")
+            grep -vxF "$old_file" "$history_file" > "$tmp_hist" || true
+            mv -f "$tmp_hist" "$history_file"
         fi
         removed=$(( removed + 1 ))
-    done < <(ls -t "$CACHE_DIR"/*.jpg "$CACHE_DIR"/*.png 2>/dev/null | tail -n "$to_remove")
-    
-    # Update history.pos for current image position
+    done < <(find "$CACHE_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" \) -printf "%T@ %p\n" 2>/dev/null | sort -n | cut -d' ' -f2- | head -n "$to_remove")
+
+    # Update history.pos atomically for current image position
     if [ -f "$history_file" ] && [ -n "$current_img" ]; then
         local new_pos
-        new_pos=$(grep -nxF "$current_img" "$history_file" | cut -d: -f1 | head -n 1)
+        new_pos=$(grep -nxF "$current_img" "$history_file" | cut -d: -f1 | head -n 1 || true)
         if [ -n "$new_pos" ]; then
-            echo "$new_pos" > "$pos_file"
+            tmp_pos=$(mktemp "${pos_file}.tmp.XXXXXX")
+            printf '%s\n' "$new_pos" > "$tmp_pos"
+            mv -f "$tmp_pos" "$pos_file"
         fi
     fi
+
+    flock -u 201 2>/dev/null || true
+    exec 201>&-
 }
 
 refill_pool() {
