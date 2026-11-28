@@ -116,6 +116,59 @@ EOF
 systemd-tmpfiles --create noctalia-greeter.conf 2>/dev/null || true
 noctalia-greeter-apply-appearance --setup-system
 
+# Enable gnome-keyring auto-unlock on greetd login (matches /etc/pam.d/ly)
+if [ -f /etc/pam.d/greetd ]; then
+    if [ ! -f /etc/pam.d/greetd.bak.cachyos-setup ]; then
+        cp -a /etc/pam.d/greetd /etc/pam.d/greetd.bak.cachyos-setup
+    fi
+    python3 - <<'PY'
+from pathlib import Path
+
+p = Path('/etc/pam.d/greetd')
+lines = p.read_text().splitlines()
+has_auth = any('pam_gnome_keyring.so' in l and l.lstrip().startswith(('-auth', 'auth')) for l in lines)
+has_sess = any('pam_gnome_keyring.so' in l and l.lstrip().startswith(('-session', 'session')) for l in lines)
+
+if not (has_auth and has_sess):
+    out = []
+    for l in lines:
+        out.append(l)
+        stripped = l.split()
+        if not has_auth and len(stripped) >= 3 and stripped[0] == 'auth' and stripped[2] == 'system-local-login':
+            out.append('-auth      optional     pam_gnome_keyring.so')
+            has_auth = True
+        elif not has_sess and len(stripped) >= 3 and stripped[0] == 'session' and stripped[2] == 'system-local-login':
+            out.append('-session   optional     pam_gnome_keyring.so auto_start')
+            has_sess = True
+    if not has_auth:
+        out.append('-auth      optional     pam_gnome_keyring.so')
+    if not has_sess:
+        out.append('-session   optional     pam_gnome_keyring.so auto_start')
+    p.write_text('\n'.join(out) + '\n')
+PY
+fi
+
+# Allow active local session user to run noctalia-greeter appearance sync without password prompt
+echo "==> Installing Polkit rule for passwordless noctalia-greeter appearance sync..."
+install -d -m 755 -o root -g root /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/49-noctalia-greeter-sync.rules <<EOF
+polkit.addRule(function (action, subject) {
+  var allowedUsers = ["$TARGET_USER"];
+
+  if (
+    action.id == "org.noctalia.greeter.sync-appearance" &&
+    action.lookup("program") == "/usr/bin/noctalia-greeter-apply-appearance" &&
+    action.lookup("user") == "root" &&
+    subject.local &&
+    subject.active &&
+    allowedUsers.indexOf(subject.user) >= 0
+  ) {
+    return polkit.Result.YES;
+  }
+});
+EOF
+chmod 0644 /etc/polkit-1/rules.d/49-noctalia-greeter-sync.rules
+
 # Never use --now here so the active graphical session isn't terminated mid-script
 systemctl disable ly@tty2.service 2>/dev/null || true
 systemctl enable greetd.service
