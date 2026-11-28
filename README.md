@@ -24,6 +24,11 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --save
   ```
 
+* **Apply root-level CachyOS system hardening (Noctalia Greeter, `systemd-oomd`, `cachyos-recovery`, Thorium policy sync, MangoWM cleanup):**
+  ```bash
+  sudo bash scripts/cachyos-system-setup.sh
+  ```
+
 ---
 
 ## ⌨️ Keybindings
@@ -64,6 +69,7 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
 | `Win + I` | Toggle System Settings & Theme configuration |
 | `Win + A` | Quick Settings & Control Center (Wi-Fi, Bluetooth) |
 | `Win + N` | Notification Center |
+| `Win + Shift + N` | Wi-Fi Captive Portal Login |
 | `Win + V` | Clipboard History Manager |
 | `Win + L` | Lock screen |
 | `Win + X` | Power & Session Menu (Shutdown, Reboot, Logout) |

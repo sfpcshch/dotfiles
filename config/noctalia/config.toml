@@ -26,7 +26,7 @@ radius_bottom_right = 0
 radius_top_left = 0
 radius_top_right = 0
 start = []
-thickness = 32
+thickness = 36
 
 [wallpaper.default]
 path = "/usr/share/wallpapers/cachyos-wallpapers/cachysurf4.jpg"
@@ -89,13 +89,18 @@ mode = "dark"
 source = "wallpaper"
 
     [theme.templates]
-    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "kcolorscheme", "qt", "starship" ]
-    community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "papirus-icons", "bat", "fzf" ]
+    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "kcolorscheme", "qt" ]
+    community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
 
     [theme.templates.user.labwc-themerc]
     input_path = "~/.config/noctalia/templates/labwc-themerc.conf"
     output_path = "~/.config/labwc/themerc-override"
     post_hook = "labwc --reconfigure"
+
+    [theme.templates.user.thorium-theme]
+    input_path = "~/.config/noctalia/templates/thorium-color.json"
+    output_path = "~/.cache/noctalia/thorium-color.json"
+    post_hook = "bash -c 'p=/etc/chromium/policies/managed/noctalia-color.json; [ -w \"$p\" ] && cp -f \"$HOME/.cache/noctalia/thorium-color.json\" \"$p\" && pgrep -x thorium >/dev/null 2>&1 && timeout --kill-after=1s 3s thorium-browser --refresh-platform-policy --no-startup-window >/dev/null 2>&1 || true'"
 
 [widget.Spacer]
 length = 10
@@ -109,20 +114,20 @@ format = "{:%a %d %b •}"
 
 [widget.launcher]
 custom_image = "/usr/share/icons/hicolor/scalable/apps/org.cachyos.hello.svg"
-scale = 1.3
+scale = 1.15
 
 [widget.network]
 show_label = false
 
 [widget.taskbar]
 group_by_workspace = false
-item_spacing = 14
-icon_scale = 1.35
+item_spacing = 12
+icon_scale = 1.15
 active_opacity = 1.0
-inactive_opacity = 1.0
-pinned_opacity = 0.65
+inactive_opacity = 0.88
+pinned_opacity = 0.50
 show_active_indicator = true
-pinned = [ "org.kde.dolphin", "com.shellyorg.shelly", "Alacritty", "org.telegram.desktop", "thorium-browser", "antigravity" ]
+pinned = [ "org.kde.dolphin", "cachyos-pi", "Alacritty", "org.telegram.desktop", "thorium-browser", "antigravity" ]
 
 [location]
 auto_locate = false

@@ -79,7 +79,7 @@ if [ "$SAVE_MODE" = true ]; then
         done
     fi
 
-    # Noctalia (config.toml, user theme templates, and custom icons)
+    # Noctalia (config.toml, user theme templates)
     if [ -d "$HOME/.config/noctalia" ]; then
         mkdir -p "$DOTFILES_DIR/config/noctalia"
         [ -f "$HOME/.config/noctalia/config.toml" ] && cp -a "$HOME/.config/noctalia/config.toml" "$DOTFILES_DIR/config/noctalia/"
@@ -87,16 +87,12 @@ if [ "$SAVE_MODE" = true ]; then
             mkdir -p "$DOTFILES_DIR/config/noctalia/templates"
             cp -a "$HOME/.config/noctalia/templates/"* "$DOTFILES_DIR/config/noctalia/templates/" 2>/dev/null || true
         fi
-        if [ -d "$HOME/.config/noctalia/icons" ]; then
-            mkdir -p "$DOTFILES_DIR/config/noctalia/icons"
-            cp -a "$HOME/.config/noctalia/icons/"* "$DOTFILES_DIR/config/noctalia/icons/" 2>/dev/null || true
-        fi
     fi
 
-    # Noctalia Community Templates (save optimized templates & sync cache)
+    # Noctalia Community Templates (save custom templates & sync cache)
     state_templates="$HOME/.local/state/noctalia/community-templates"
     if [ -d "$state_templates" ]; then
-        for t in telegram papirus-icons; do
+        for t in telegram; do
             if [ -d "$state_templates/$t" ]; then
                 mkdir -p "$DOTFILES_DIR/community-templates/$t"
                 cp -a "$state_templates/$t/"* "$DOTFILES_DIR/community-templates/$t/" 2>/dev/null || true
@@ -111,7 +107,9 @@ if [ "$SAVE_MODE" = true ]; then
             mkdir -p "$DOTFILES_DIR/config/$g"
             for f in "$HOME/.config/$g/"*; do
                 [ -f "$f" ] || continue
-                [ "$(basename "$f")" = "noctalia.css" ] && continue
+                case "$(basename "$f")" in
+                    noctalia.css|noctalia-extensions.css) continue ;;
+                esac
                 cp -a "$f" "$DOTFILES_DIR/config/$g/"
             done
         fi
@@ -172,6 +170,20 @@ if [ "$SAVE_MODE" = true ]; then
         cp -a "$HOME/.config/starship.toml" "$DOTFILES_DIR/config/starship.toml"
     fi
 
+    # Qt6ct, Btop, Micro settings
+    if [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]; then
+        mkdir -p "$DOTFILES_DIR/config/qt6ct"
+        cp -a "$HOME/.config/qt6ct/qt6ct.conf" "$DOTFILES_DIR/config/qt6ct/"
+    fi
+    if [ -f "$HOME/.config/btop/btop.conf" ]; then
+        mkdir -p "$DOTFILES_DIR/config/btop"
+        cp -a "$HOME/.config/btop/btop.conf" "$DOTFILES_DIR/config/btop/"
+    fi
+    if [ -f "$HOME/.config/micro/settings.json" ]; then
+        mkdir -p "$DOTFILES_DIR/config/micro"
+        cp -a "$HOME/.config/micro/settings.json" "$DOTFILES_DIR/config/micro/"
+    fi
+
     # Fish Shell
     if [ -d "$HOME/.config/fish" ]; then
         mkdir -p "$DOTFILES_DIR/config/fish"
@@ -181,7 +193,7 @@ if [ "$SAVE_MODE" = true ]; then
     # Personal user scripts in ~/.local/bin
     if [ -d "$HOME/.local/bin" ]; then
         mkdir -p "$DOTFILES_DIR/bin"
-        for s in "$HOME/.local/bin/"*.sh "$HOME/.local/bin/xdg-terminal-exec"; do
+        for s in "$HOME/.local/bin/"*.sh "$HOME/.local/bin/xdg-terminal-exec" "$HOME/.local/bin/captive-portal-agent"; do
             [ -f "$s" ] && cp -a "$s" "$DOTFILES_DIR/bin/"
         done
     fi
@@ -301,6 +313,9 @@ backup_if_exists "$HOME/.config/fcitx5"
 backup_if_exists "$HOME/.config/fastfetch"
 backup_if_exists "$HOME/.config/starship.toml"
 backup_if_exists "$HOME/.config/fish/config.fish"
+backup_if_exists "$HOME/.config/qt6ct/qt6ct.conf"
+backup_if_exists "$HOME/.config/btop/btop.conf"
+backup_if_exists "$HOME/.config/micro/settings.json"
 backup_if_exists "$HOME/.local/share/themes/noctalia"
 backup_if_exists "$HOME/.profile"
 
@@ -316,6 +331,9 @@ mkdir -p "$HOME/.config/environment.d"
 mkdir -p "$HOME/.config/xdg-desktop-portal"
 mkdir -p "$HOME/.config/fastfetch"
 mkdir -p "$HOME/.config/fish"
+mkdir -p "$HOME/.config/qt6ct"
+mkdir -p "$HOME/.config/btop"
+mkdir -p "$HOME/.config/micro"
 mkdir -p "$HOME/.local/bin"
 mkdir -p "$HOME/.local/share/themes"
 mkdir -p "$HOME/.local/share/applications"
@@ -342,8 +360,15 @@ cp -a "$DOTFILES_DIR/config/xdg-desktop-portal/"* "$HOME/.config/xdg-desktop-por
 [ -d "$DOTFILES_DIR/config/fastfetch" ] && cp -a "$DOTFILES_DIR/config/fastfetch/"* "$HOME/.config/fastfetch/" 2>/dev/null || true
 [ -f "$DOTFILES_DIR/config/starship.toml" ] && cp -a "$DOTFILES_DIR/config/starship.toml" "$HOME/.config/starship.toml"
 [ -f "$DOTFILES_DIR/config/fish/config.fish" ] && cp -a "$DOTFILES_DIR/config/fish/config.fish" "$HOME/.config/fish/config.fish"
+[ -f "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" ] && cp -a "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"
+[ -f "$DOTFILES_DIR/config/btop/btop.conf" ] && cp -a "$DOTFILES_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
+[ -f "$DOTFILES_DIR/config/micro/settings.json" ] && cp -a "$DOTFILES_DIR/config/micro/settings.json" "$HOME/.config/micro/settings.json"
 cp -a "$DOTFILES_DIR/themes/noctalia" "$HOME/.local/share/themes/"
 cp -a "$DOTFILES_DIR/bin/"* "$HOME/.local/bin/"
+if [ -x "$HOME/.local/bin/captive-portal-agent" ]; then
+    ln -sfn "$HOME/.local/bin/captive-portal-agent" "$HOME/.local/bin/portal"
+    ln -sfn "$HOME/.local/bin/captive-portal-agent" "$HOME/.local/bin/wifi-login"
+fi
 cp -a "$DOTFILES_DIR/applications/"* "$HOME/.local/share/applications/" 2>/dev/null || true
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
@@ -370,7 +395,7 @@ if [ -f "$DOTFILES_DIR/face" ]; then
 fi
 
 # Ensure executable permissions
-chmod +x "$HOME/.local/bin/"*.sh 2>/dev/null || true
+chmod +x "$HOME/.local/bin/"*.sh "$HOME/.local/bin/captive-portal-agent" 2>/dev/null || true
 chmod +x "$HOME/.config/labwc/autostart" 2>/dev/null || true
 
 # 5. Ensure ~/.local/bin is in PATH (Idempotent)
@@ -401,5 +426,9 @@ echo -e "• Windows-style shortcuts (Win+D, Win+E, Win+A, etc.): Ready."
 echo -e "• Natural touchpad gestures: Configured."
 echo -e "• Starship Powerline prompt with Noctalia palette: Ready."
 echo -e "• Automated Wallhaven wallpaper cycling (Win+W): Installed."
+echo ""
+echo -e "${YELLOW}Next step (requires sudo):${NC} Run the CachyOS system setup script to configure"
+echo -e "noctalia-greeter, systemd-oomd, cachyos-recovery, and Thorium policy sync:"
+echo -e "  ${GREEN}sudo bash \"$DOTFILES_DIR/scripts/cachyos-system-setup.sh\"${NC}"
 echo ""
 echo -e "Configuration backup saved at: ${YELLOW}$BACKUP_DIR${NC}"

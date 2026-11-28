@@ -7,17 +7,18 @@ source /usr/share/cachyos-fish-config/cachyos-config.fish
 #end
 
 # Development Environment (Java & Android)
-set -gx JAVA_HOME $HOME/.local/share/java/jdk-17.0.20.1+1
-set -gx ANDROID_HOME $HOME/Android/Sdk
-set -gx ANDROID_SDK_ROOT $HOME/Android/Sdk
+if not set -q JAVA_HOME
+    set -gx JAVA_HOME $HOME/.local/share/java/jdk-17.0.20.1+1
+end
+if not set -q ANDROID_HOME
+    set -gx ANDROID_HOME $HOME/Android/Sdk
+end
+if not set -q ANDROID_SDK_ROOT
+    set -gx ANDROID_SDK_ROOT $HOME/Android/Sdk
+end
 test -d "$JAVA_HOME/bin" && fish_add_path -a $JAVA_HOME/bin
 test -d "$ANDROID_HOME/platform-tools" && fish_add_path -a $ANDROID_HOME/platform-tools
 
-# Qt Theme & Wayland Integration
-set -gx QT_QPA_PLATFORMTHEME qt6ct
-set -gx QT_QPA_PLATFORM "wayland;xcb"
-set -gx XMODIFIERS "@im=fcitx"
-set -gx QT_IM_MODULE fcitx
 # Shell prompt and modern CLI tools (interactive only)
 if status is-interactive
     starship init fish | source
@@ -39,6 +40,12 @@ if status is-interactive
 
     if type -q fzf
         fzf --fish | source
+        if test -f "$HOME/.config/fzf/themes/noctalia.sh"
+            set -l _fzf_colors (string match -ar -- '--color=[^"[:space:]]+' < "$HOME/.config/fzf/themes/noctalia.sh")
+            if test (count $_fzf_colors) -gt 0
+                set -gx FZF_DEFAULT_OPTS (string join -- ' ' $_fzf_colors)
+            end
+        end
     end
 end
 

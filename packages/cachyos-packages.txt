@@ -1,6 +1,8 @@
 # Core Compositor & Desktop Shell
 labwc
 noctalia
+noctalia-greeter
+greetd
 
 # Core Desktop Applications
 alacritty
@@ -10,6 +12,18 @@ fastfetch
 bat
 micro
 fzf
+cachyos-packageinstaller
+
+# CachyOS Desktop Theme, Portals & Recovery
+adw-gtk-theme
+papirus-icon-theme
+breeze
+qt6ct
+cachyos-alacritty-config
+cachyos-recovery
+xdg-desktop-portal-gtk
+xdg-desktop-portal-wlr
+gnome-keyring
 
 # Vietnamese Input Method (Fcitx5)
 fcitx5
@@ -25,6 +39,7 @@ starship
 # Wayland Utilities & Media
 wtype
 wl-clipboard
+wlr-randr
 grim
 slurp
 imagemagick

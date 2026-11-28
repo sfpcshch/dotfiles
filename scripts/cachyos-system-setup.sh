@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# CachyOS System Setup & Upgrade Script (Root-level fixes)
+# - Preserves shared desktop deps and removes cachyos-mango-noctalia + mangowm
+# - Installs and configures noctalia-greeter (greetd) + cachyos-recovery
+# - Enables systemd-oomd (CachyOS Nov 2026 default for swap/RAM protection)
+# - Provisions /etc/chromium/policies/managed/noctalia-color.json for Thorium
+# - Sets quiet Limine boot timeout and cleans resolved .pacnew/.pacsave files
+# ==============================================================================
+
+set -euo pipefail
+
+REMOVE_SHELLY=false
+for arg in "$@"; do
+    case "$arg" in
+        --remove-shelly)
+            REMOVE_SHELLY=true
+            ;;
+        --help|-h)
+            echo "Usage: sudo bash $0 [--remove-shelly]"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            echo "Usage: sudo bash $0 [--remove-shelly]" >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Please run this script as root: sudo bash $0" >&2
+    exit 1
+fi
+
+TARGET_USER="${SUDO_USER:-tung}"
+TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6 || true)"
+if [ -z "$TARGET_HOME" ] || [ ! -d "$TARGET_HOME" ]; then
+    TARGET_HOME="/home/$TARGET_USER"
+fi
+
+echo "==> Target user: $TARGET_USER ($TARGET_HOME)"
+
+# ------------------------------------------------------------------------------
+# 1. Mark shared desktop packages explicit before removing cachyos-mango-noctalia
+# ------------------------------------------------------------------------------
+SHARED_PKGS=(
+    adw-gtk-theme
+    breeze
+    cachyos-alacritty-config
+    capitaine-cursors
+    dolphin
+    gnome-keyring
+    gpu-screen-recorder
+    noctalia
+    qt6ct
+    wl-clipboard
+    wlr-randr
+    xdg-desktop-portal-gtk
+    xdg-desktop-portal-wlr
+)
+
+EXPLICIT_PKGS=()
+for pkg in "${SHARED_PKGS[@]}"; do
+    if pacman -Q "$pkg" >/dev/null 2>&1; then
+        EXPLICIT_PKGS+=("$pkg")
+    fi
+done
+
+if [ "${#EXPLICIT_PKGS[@]}" -gt 0 ]; then
+    echo "==> Marking shared desktop packages as explicitly installed..."
+    pacman -D --asexplicit "${EXPLICIT_PKGS[@]}" >/dev/null
+fi
+
+TO_REMOVE=()
+for pkg in cachyos-mango-noctalia mangowm; do
+    if pacman -Q "$pkg" >/dev/null 2>&1; then
+        TO_REMOVE+=("$pkg")
+    fi
+done
+
+if [ "${#TO_REMOVE[@]}" -gt 0 ]; then
+    echo "==> Removing MangoWM packages: ${TO_REMOVE[*]}"
+    pacman -Rns --noconfirm "${TO_REMOVE[@]}"
+else
+    echo "==> MangoWM packages already removed."
+fi
+
+# ------------------------------------------------------------------------------
+# 2. Install noctalia-greeter, greetd, and cachyos-recovery
+# ------------------------------------------------------------------------------
+echo "==> Installing noctalia-greeter, greetd, and cachyos-recovery..."
+pacman -S --needed --noconfirm noctalia-greeter greetd cachyos-recovery
+
+if [ ! -x /usr/bin/noctalia-greeter-session ]; then
+    echo "ERROR: /usr/bin/noctalia-greeter-session not found; aborting display manager switch." >&2
+    exit 1
+fi
+
+echo "==> Configuring greetd for noctalia-greeter..."
+install -d -m 755 /etc/greetd
+if [ -f /etc/greetd/config.toml ] && [ ! -f /etc/greetd/config.toml.bak.cachyos-setup ]; then
+    cp -a /etc/greetd/config.toml /etc/greetd/config.toml.bak.cachyos-setup
+fi
+
+cat > /etc/greetd/config.toml <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"
+EOF
+
+systemd-tmpfiles --create noctalia-greeter.conf 2>/dev/null || true
+noctalia-greeter-apply-appearance --setup-system
+
+# Never use --now here so the active graphical session isn't terminated mid-script
+systemctl disable ly@tty2.service 2>/dev/null || true
+systemctl enable greetd.service
+
+# Harden ly as a safety fallback if ever re-enabled
+if [ -f /etc/ly/config.ini ]; then
+    if grep -q '^[[:space:]]*allow_empty_password' /etc/ly/config.ini; then
+        sed -i -E 's/^[[:space:]]*allow_empty_password[[:space:]]*=.*/allow_empty_password = false/' /etc/ly/config.ini
+    else
+        printf '\nallow_empty_password = false\n' >> /etc/ly/config.ini
+    fi
+fi
+
+# ------------------------------------------------------------------------------
+# 3. Enable systemd-oomd (CachyOS 261123 default for swap/RAM protection)
+# ------------------------------------------------------------------------------
+echo "==> Enabling systemd-oomd.service..."
+systemctl enable --now systemd-oomd.service
+
+# ------------------------------------------------------------------------------
+# 4. Provision Thorium managed policy file writable by TARGET_USER
+# ------------------------------------------------------------------------------
+echo "==> Provisioning /etc/chromium/policies/managed/noctalia-color.json..."
+install -d -m 755 -o root -g root /etc/chromium /etc/chromium/policies /etc/chromium/policies/managed
+POLICY_FILE="/etc/chromium/policies/managed/noctalia-color.json"
+CACHE_THEME="$TARGET_HOME/.cache/noctalia/thorium-color.json"
+
+if [ -f "$CACHE_THEME" ]; then
+    cp -f "$CACHE_THEME" "$POLICY_FILE"
+elif [ ! -f "$POLICY_FILE" ]; then
+    printf '{}\n' > "$POLICY_FILE"
+fi
+chown "$TARGET_USER:$TARGET_USER" "$POLICY_FILE"
+chmod 0644 "$POLICY_FILE"
+
+# ------------------------------------------------------------------------------
+# 5. Quiet Limine boot timeout & clean safe .pacnew/.pacsave leftovers
+# ------------------------------------------------------------------------------
+if [ -f /boot/limine.conf ]; then
+    if [ ! -f /boot/limine.conf.bak.cachyos-setup ]; then
+        cp -a /boot/limine.conf /boot/limine.conf.bak.cachyos-setup
+    fi
+    if grep -qE '^[[:space:]]*timeout:' /boot/limine.conf; then
+        echo "==> Setting Limine boot timeout to 2s..."
+        sed -i -E 's/^[[:space:]]*timeout:[[:space:]]*[0-9]+/timeout: 2/' /boot/limine.conf
+    fi
+fi
+
+if [ -f /etc/limine-snapper-sync.conf ]; then
+    if ! grep -q '^EXCLUDE_SNAPSHOT_ENTRIES=' /etc/limine-snapper-sync.conf; then
+        echo "==> Adding Windows* exclusion to /etc/limine-snapper-sync.conf..."
+        printf '\nEXCLUDE_SNAPSHOT_ENTRIES="Windows*, windows*"\n' >> /etc/limine-snapper-sync.conf
+    fi
+    rm -f /etc/limine-snapper-sync.conf.pacnew
+fi
+
+rm -f /etc/resolv.conf.pacnew /etc/plymouth/plymouthd.conf.pacsave
+
+# ------------------------------------------------------------------------------
+# 6. Optional Shelly removal
+# ------------------------------------------------------------------------------
+if [ "$REMOVE_SHELLY" = true ] && pacman -Q shelly >/dev/null 2>&1; then
+    echo "==> Removing shelly..."
+    pacman -Rns --noconfirm shelly
+fi
+
+# ------------------------------------------------------------------------------
+# 7. Summary & remaining manual pacnew files
+# ------------------------------------------------------------------------------
+echo ""
+echo "=== Remaining .pacnew/.pacsave files in /etc (left untouched for manual review) ==="
+find /etc -name '*.pacnew' -o -name '*.pacsave' 2>/dev/null | sort || true
+
+echo ""
+echo "Done! Next steps as normal user ($TARGET_USER):"
+echo "  1. noctalia msg greeter-sync"
+echo "  2. Reboot when ready to activate noctalia-greeter and cachyos-recovery."
