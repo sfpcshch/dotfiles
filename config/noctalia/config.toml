@@ -60,6 +60,9 @@ corner_radius_scale = 0.0
 polkit_agent = true
 settings_show_advanced = true
 
+    [shell.greeter_sync]
+    auto_sync = true
+
 [shell.launcher]
 app_grid = false
 sort_by_usage = true

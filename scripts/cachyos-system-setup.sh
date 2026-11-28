@@ -56,6 +56,7 @@ SHARED_PKGS=(
     qt6ct
     wl-clipboard
     wlr-randr
+    xorg-xwayland
     xdg-desktop-portal-gtk
     xdg-desktop-portal-wlr
 )
@@ -87,10 +88,10 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 2. Install noctalia-greeter, greetd, and cachyos-recovery
+# 2. Install noctalia-greeter, greetd, cachyos-recovery, and xorg-xwayland
 # ------------------------------------------------------------------------------
-echo "==> Installing noctalia-greeter, greetd, and cachyos-recovery..."
-pacman -S --needed --noconfirm noctalia-greeter greetd cachyos-recovery
+echo "==> Installing noctalia-greeter, greetd, cachyos-recovery, and xorg-xwayland..."
+pacman -S --needed --noconfirm noctalia-greeter greetd cachyos-recovery xorg-xwayland
 
 if [ ! -x /usr/bin/noctalia-greeter-session ]; then
     echo "ERROR: /usr/bin/noctalia-greeter-session not found; aborting display manager switch." >&2
@@ -190,5 +191,6 @@ find /etc -name '*.pacnew' -o -name '*.pacsave' 2>/dev/null | sort || true
 
 echo ""
 echo "Done! Next steps as normal user ($TARGET_USER):"
-echo "  1. noctalia msg greeter-sync"
-echo "  2. Reboot when ready to activate noctalia-greeter and cachyos-recovery."
+echo "  1. Reboot (or restart Noctalia) to activate noctalia-greeter and cachyos-recovery."
+echo "  2. Once the new session starts, run: noctalia msg greeter-sync"
+echo "     (Noctalia only detects newly installed noctalia-greeter on startup.)"
