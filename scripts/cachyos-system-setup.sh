@@ -18,6 +18,7 @@ TRIM_PACCACHE=false
 ENABLE_ANANICY=false
 ENABLE_BTRFS_SCRUB=false
 REMOVE_ZSH=false
+REMOVE_LABWC=false
 
 for arg in "$@"; do
     case "$arg" in
@@ -45,18 +46,21 @@ for arg in "$@"; do
         --remove-zsh)
             REMOVE_ZSH=true
             ;;
+        --remove-labwc)
+            REMOVE_LABWC=true
+            ;;
         --polish)
             REMOVE_LY=true
             DOCKER_ONDEMAND=true
             INSTALL_LAZYDOCKER=true
             ;;
         --help|-h)
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]"
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh] [--remove-labwc]"
             exit 0
             ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]" >&2
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh] [--remove-labwc]" >&2
             exit 1
             ;;
     esac
@@ -88,10 +92,12 @@ SHARED_PKGS=(
     gpu-screen-recorder
     noctalia
     qt6ct
+    umbriel
     wl-clipboard
     wlr-randr
     xorg-xwayland
     xdg-desktop-portal-gtk
+    xdg-desktop-portal-umbriel
     xdg-desktop-portal-wlr
 )
 
@@ -367,6 +373,15 @@ if [ "$REMOVE_ZSH" = true ]; then
     if [ "${#ZSH_TO_REMOVE[@]}" -gt 0 ]; then
         echo "==> Removing unused Zsh stack: ${ZSH_TO_REMOVE[*]}"
         pacman -Rns --noconfirm "${ZSH_TO_REMOVE[@]}"
+    fi
+fi
+
+if [ "$REMOVE_LABWC" = true ] && pacman -Q labwc >/dev/null 2>&1; then
+    if pacman -Q umbriel >/dev/null 2>&1 && [ -f /usr/share/wayland-sessions/umbriel.desktop ]; then
+        echo "==> Removing legacy labwc compositor..."
+        pacman -Rns --noconfirm labwc
+    else
+        echo "==> Skipping labwc removal: umbriel session not verified installed."
     fi
 fi
 

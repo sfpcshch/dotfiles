@@ -1,4 +1,6 @@
 # Core Compositor & Desktop Shell
+umbriel
+xdg-desktop-portal-umbriel
 labwc
 noctalia
 noctalia-greeter

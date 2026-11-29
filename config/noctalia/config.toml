@@ -92,17 +92,13 @@ mode = "dark"
 source = "wallpaper"
 
     [theme.templates]
-    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "kcolorscheme", "qt" ]
+    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "kcolorscheme", "luciole", "qt", "umbriel" ]
     community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
 
     [theme.templates.user.labwc-themerc]
     input_path = "~/.config/noctalia/templates/labwc-themerc.conf"
     output_path = "~/.config/labwc/themerc-override"
     post_hook = "bash -c '\"$HOME/.local/bin/labwc-sync-buttons.sh\" && labwc --reconfigure'"
-
-    [theme.templates.user.luciole-theme]
-    input_path = "~/.config/noctalia/templates/luciole-colors.toml"
-    output_path = "~/.config/luciole/colors.toml"
 
     [theme.templates.user.thorium-theme]
     input_path = "~/.config/noctalia/templates/thorium-color.json"
