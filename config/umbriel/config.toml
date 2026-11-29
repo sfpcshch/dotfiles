@@ -65,17 +65,19 @@ offset_x = 0
 offset_y = 2
 
 [appearance.title_bar]
-mode = "on"
-height = 24
+mode = "negotiated"
+height = 22
 font = "sans 10"
 title_align = "left"
 button_position = "right"
 buttons = ["minimize", "maximize", "close"]
 button_size = 12
 button_gap = 8
-button_padding = 6
+button_padding = 5
 button_corner_radius = 0
 button_glyph = "hover"
+button_glyph_size = 6
+button_glyph_stroke = 1.4
 button_background = true
 
 # ==============================================================================
@@ -221,6 +223,11 @@ sensitivity = 0.0
 [[window_rule]]
 blur = true
 blur_optimized = true
+
+# Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps
+[[window_rule]]
+match.app_id = "^(org\\.telegram\\.desktop|[Tt]horium-browser.*|[Bb]rave-browser.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
+title_bar = "off"
 
 [[window_rule]]
 match.app_id = "^dev.noctalia.Noctalia$"
