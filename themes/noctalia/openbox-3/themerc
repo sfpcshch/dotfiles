@@ -1,32 +1,49 @@
+# Fallback theme when Noctalia themerc-override is absent
+border.width: 1
+window.button.width: 16
+window.button.height: 16
+window.button.spacing: 1
+window.titlebar.padding.width: 6
+window.titlebar.padding.height: 3
+
 # window border
-window.active.border.color: #a1cfd3
-window.inactive.border.color: #b8cacb
+window.active.border.color: #fbb0d7
+window.inactive.border.color: #504349
 
 # ToggleKeybinds status indicator
 window.active.indicator.toggled-keybind.color: #ffb4ab
 
 # window titlebar background
-window.active.title.bg.color: #a1cfd3
-window.inactive.title.bg.color: #b8cacb
+window.active.title.bg: Solid
+window.active.title.bg.color: #181115
+window.inactive.title.bg: Solid
+window.inactive.title.bg.color: #181115
 
-window.active.label.text.color: #01363a
-window.inactive.label.text.color: #233335
-window.label.text.justify: center
+window.active.label.text.color: #eddfe3
+window.inactive.label.text.color: #9c8d93
+window.label.text.justify: left
 
 # window button hover overlay
-window.button.hover.bg.color: #282a2a
+window.button.hover.bg.color: #50434980
+window.button.hover.bg.corner-radius: 0
 
-# window buttons
-window.active.button.unpressed.image.color: #01363a
-window.inactive.button.unpressed.image.color: #01363a
+# window buttons (XBM square controls)
+window.active.button.unpressed.image.color: #eddfe3
+window.active.button.iconify.unpressed.image.color: #dfbecc
+window.active.button.max.unpressed.image.color: #f3ba9b
+window.active.button.close.unpressed.image.color: #ffb4ab
+
+window.inactive.button.unpressed.image.color: #504349
+window.inactive.button.iconify.unpressed.image.color: #504349
+window.inactive.button.max.unpressed.image.color: #504349
+window.inactive.button.close.unpressed.image.color: #504349
 
 # menu
-menu.border.color: #01363a
-menu.items.bg.color: #a1cfd3
-menu.items.text.color: #01363a
-menu.items.active.bg.color: #b8cacb
-menu.items.active.text.color: #233335
-menu.separator.color: #01363a
-menu.title.bg.color: #a1cfd3
-menu.title.text.color: #01363a
-
+menu.border.color: #58404ccc
+menu.items.bg.color: #211a1dd9
+menu.items.text.color: #eddfe3
+menu.items.active.bg.color: #fbb0d7d9
+menu.items.active.text.color: #511d3d
+menu.separator.color: #50434966
+menu.title.bg.color: #211a1dd9
+menu.title.text.color: #eddfe3

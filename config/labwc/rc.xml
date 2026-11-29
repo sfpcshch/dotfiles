@@ -141,9 +141,9 @@
       <action name="Execute" command="noctalia msg panel-toggle launcher" />
     </keybind>
 
-    <!-- Win + E: Open File Explorer (Dolphin) -->
+    <!-- Win + E: Open File Manager (Luciole when installed, fallback to Dolphin) -->
     <keybind key="W-e">
-      <action name="Execute" command="dolphin" />
+      <action name="Execute" command="sh -c 'if command -v luciole >/dev/null; then exec luciole; else exec dolphin; fi'" />
     </keybind>
 
     <!-- Win + B: Launch Web Browser (Thorium) -->
