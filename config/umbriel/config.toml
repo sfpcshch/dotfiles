@@ -2,7 +2,7 @@
 # Validate edits with: umbriel config validate
 
 [include.optional]
-files = ["noctalia.toml"]
+files = ["noctalia-blend.toml", "noctalia.toml"]
 
 # ==============================================================================
 # General & Session Environment
@@ -228,6 +228,13 @@ blur_optimized = true
 [[window_rule]]
 match.app_id = "^(org\\.telegram\\.desktop|[Tt]horium-browser.*|[Bb]rave-browser.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
 title_bar = "off"
+
+# Hide borders and shadows automatically when maximized to screen edges (Win+Up)
+[[window_rule]]
+match.is_maximized_to_edges = true
+border_width = 0
+outer_border_width = 0
+shadow = false
 
 [[window_rule]]
 match.app_id = "^dev.noctalia.Noctalia$"
