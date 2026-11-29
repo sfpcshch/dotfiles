@@ -92,7 +92,7 @@ if [ "$SAVE_MODE" = true ]; then
     # Noctalia Community Templates (save custom templates & sync cache)
     state_templates="$HOME/.local/state/noctalia/community-templates"
     if [ -d "$state_templates" ]; then
-        for t in telegram; do
+        for t in telegram starship; do
             if [ -d "$state_templates/$t" ]; then
                 mkdir -p "$DOTFILES_DIR/community-templates/$t"
                 cp -a "$state_templates/$t/"* "$DOTFILES_DIR/community-templates/$t/" 2>/dev/null || true
@@ -188,6 +188,12 @@ if [ "$SAVE_MODE" = true ]; then
     if [ -d "$HOME/.config/fish" ]; then
         mkdir -p "$DOTFILES_DIR/config/fish"
         [ -f "$HOME/.config/fish/config.fish" ] && cp -a "$HOME/.config/fish/config.fish" "$DOTFILES_DIR/config/fish/"
+    fi
+
+    # Paru (auto-clean AUR build artifacts)
+    if [ -f "$HOME/.config/paru/paru.conf" ]; then
+        mkdir -p "$DOTFILES_DIR/config/paru"
+        cp -a "$HOME/.config/paru/paru.conf" "$DOTFILES_DIR/config/paru/"
     fi
 
     # Personal user scripts in ~/.local/bin
@@ -311,6 +317,7 @@ backup_if_exists "$HOME/.config/fish/config.fish"
 backup_if_exists "$HOME/.config/qt6ct/qt6ct.conf"
 backup_if_exists "$HOME/.config/btop/btop.conf"
 backup_if_exists "$HOME/.config/micro/settings.json"
+backup_if_exists "$HOME/.config/paru/paru.conf"
 backup_if_exists "$HOME/.local/share/themes/noctalia"
 backup_if_exists "$HOME/.profile"
 
@@ -329,6 +336,7 @@ mkdir -p "$HOME/.config/fish"
 mkdir -p "$HOME/.config/qt6ct"
 mkdir -p "$HOME/.config/btop"
 mkdir -p "$HOME/.config/micro"
+mkdir -p "$HOME/.config/paru"
 mkdir -p "$HOME/.local/bin"
 mkdir -p "$HOME/.local/share/themes"
 mkdir -p "$HOME/.local/share/applications"
@@ -358,6 +366,7 @@ cp -a "$DOTFILES_DIR/config/xdg-desktop-portal/"* "$HOME/.config/xdg-desktop-por
 [ -f "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" ] && cp -a "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"
 [ -f "$DOTFILES_DIR/config/btop/btop.conf" ] && cp -a "$DOTFILES_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
 [ -f "$DOTFILES_DIR/config/micro/settings.json" ] && cp -a "$DOTFILES_DIR/config/micro/settings.json" "$HOME/.config/micro/settings.json"
+[ -f "$DOTFILES_DIR/config/paru/paru.conf" ] && cp -a "$DOTFILES_DIR/config/paru/paru.conf" "$HOME/.config/paru/paru.conf"
 cp -a "$DOTFILES_DIR/themes/noctalia" "$HOME/.local/share/themes/"
 cp -a "$DOTFILES_DIR/bin/"* "$HOME/.local/bin/"
 if [ -x "$HOME/.local/bin/captive-portal-agent" ]; then
@@ -394,6 +403,19 @@ if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
     [ -f "$HOME/.bashrc" ] && ! grep -q '\.local/bin' "$HOME/.bashrc" 2>/dev/null && echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
     [ -f "$HOME/.zshrc" ] && ! grep -q '\.local/bin' "$HOME/.zshrc" 2>/dev/null && echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
     [ -f "$HOME/.config/fish/config.fish" ] && ! grep -q '\.local/bin' "$HOME/.config/fish/config.fish" 2>/dev/null && echo 'fish_add_path -a $HOME/.local/bin' >> "$HOME/.config/fish/config.fish"
+fi
+
+# Apply GTK / icon / cursor dconf defaults when a D-Bus session is available
+if command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface cursor-theme 'breeze_cursors' 2>/dev/null || true
+fi
+
+# Enable user update-checker timer if cachy-update / arch-update is installed
+if command -v systemctl >/dev/null 2>&1 && systemctl --user list-unit-files arch-update.timer >/dev/null 2>&1; then
+    systemctl --user enable arch-update.timer 2>/dev/null || true
 fi
 
 # 6. Live Reconfigure

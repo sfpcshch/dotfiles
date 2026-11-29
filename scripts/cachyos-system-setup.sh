@@ -14,6 +14,10 @@ REMOVE_SHELLY=false
 REMOVE_LY=false
 DOCKER_ONDEMAND=false
 INSTALL_LAZYDOCKER=false
+TRIM_PACCACHE=false
+ENABLE_ANANICY=false
+ENABLE_BTRFS_SCRUB=false
+REMOVE_ZSH=false
 
 for arg in "$@"; do
     case "$arg" in
@@ -29,18 +33,30 @@ for arg in "$@"; do
         --install-lazydocker)
             INSTALL_LAZYDOCKER=true
             ;;
+        --trim-paccache)
+            TRIM_PACCACHE=true
+            ;;
+        --enable-ananicy)
+            ENABLE_ANANICY=true
+            ;;
+        --enable-btrfs-scrub)
+            ENABLE_BTRFS_SCRUB=true
+            ;;
+        --remove-zsh)
+            REMOVE_ZSH=true
+            ;;
         --polish)
             REMOVE_LY=true
             DOCKER_ONDEMAND=true
             INSTALL_LAZYDOCKER=true
             ;;
         --help|-h)
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly]"
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]"
             exit 0
             ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly]" >&2
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]" >&2
             exit 1
             ;;
     esac
@@ -246,6 +262,49 @@ fi
 rm -f /etc/resolv.conf.pacnew /etc/plymouth/plymouthd.conf.pacsave
 
 # ------------------------------------------------------------------------------
+# 5b. Zero-cons system hardening (sleep hooks, CheckSpace, UFW multicast log)
+# ------------------------------------------------------------------------------
+# Enable NVIDIA sleep hooks (Type=oneshot, 0 MB RAM while running; required when NVreg_PreserveVideoMemoryAllocations=1)
+if systemctl list-unit-files nvidia-suspend.service >/dev/null 2>&1; then
+    echo "==> Enabling NVIDIA suspend/hibernate/resume oneshot hooks..."
+    systemctl enable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service
+fi
+
+# Enable CheckSpace in /etc/pacman.conf & remove resolved .pacnew
+if [ -f /etc/pacman.conf ]; then
+    if grep -q '^[[:space:]]*#CheckSpace' /etc/pacman.conf; then
+        [ ! -f /etc/pacman.conf.bak.cachyos-setup ] && cp -a /etc/pacman.conf /etc/pacman.conf.bak.cachyos-setup
+        echo "==> Enabling CheckSpace in /etc/pacman.conf..."
+        sed -i -E 's/^[[:space:]]*#CheckSpace/CheckSpace/' /etc/pacman.conf
+    fi
+    if grep -q '^[[:space:]]*CheckSpace' /etc/pacman.conf && [ -f /etc/pacman.conf.pacnew ]; then
+        rm -f /etc/pacman.conf.pacnew
+    fi
+fi
+
+# Silence repetitive UFW IGMP 224.0.0.1 router multicast log spam (keeps DROP posture, 0 security reduction)
+if [ -f /etc/ufw/before.rules ]; then
+    if ! grep -qF -- '-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP' /etc/ufw/before.rules; then
+        [ ! -f /etc/ufw/before.rules.bak.cachyos-setup ] && cp -a /etc/ufw/before.rules /etc/ufw/before.rules.bak.cachyos-setup
+        echo "==> Silencing repetitive UFW IGMP 224.0.0.1 log spam in /etc/ufw/before.rules..."
+        python3 - <<'PY'
+from pathlib import Path
+
+p = Path('/etc/ufw/before.rules')
+text = p.read_text()
+rule = '# silently drop router IGMP all-hosts multicast queries to prevent journal spam\n-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP\n\nCOMMIT'
+if '\nCOMMIT' in text:
+    idx = text.rfind('\nCOMMIT')
+    text = text[:idx] + '\n' + rule + text[idx + len('\nCOMMIT'):]
+    p.write_text(text)
+PY
+        if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw.service; then
+            ufw reload >/dev/null || true
+        fi
+    fi
+fi
+
+# ------------------------------------------------------------------------------
 # 6. Optional 10/10 polish & legacy cleanup
 # ------------------------------------------------------------------------------
 if [ "$REMOVE_LY" = true ] && pacman -Q ly >/dev/null 2>&1; then
@@ -271,6 +330,44 @@ fi
 if [ "$REMOVE_SHELLY" = true ] && pacman -Q shelly >/dev/null 2>&1; then
     echo "==> Removing shelly..."
     pacman -Rns --noconfirm shelly
+fi
+
+if [ "$TRIM_PACCACHE" = true ]; then
+    echo "==> Trimming pacman cache to keep 2 recent versions (-k2) and 0 uninstalled (-uk0)..."
+    if [ -f /etc/conf.d/pacman-contrib ]; then
+        if grep -q '^PACCACHE_ARGS=' /etc/conf.d/pacman-contrib; then
+            sed -i -E 's/^PACCACHE_ARGS=.*/PACCACHE_ARGS="-k2"/' /etc/conf.d/pacman-contrib
+        else
+            printf '\nPACCACHE_ARGS="-k2"\n' >> /etc/conf.d/pacman-contrib
+        fi
+    fi
+    if command -v paccache >/dev/null 2>&1; then
+        paccache -rk2 || true
+        paccache -ruk0 || true
+    fi
+fi
+
+if [ "$ENABLE_ANANICY" = true ] && systemctl list-unit-files ananicy-cpp.service >/dev/null 2>&1; then
+    echo "==> Enabling ananicy-cpp.service..."
+    systemctl enable --now ananicy-cpp.service
+fi
+
+if [ "$ENABLE_BTRFS_SCRUB" = true ] && systemctl list-unit-files 'btrfs-scrub@.timer' >/dev/null 2>&1; then
+    echo "==> Enabling monthly btrfs-scrub@-.timer..."
+    systemctl enable --now btrfs-scrub@-.timer
+fi
+
+if [ "$REMOVE_ZSH" = true ]; then
+    ZSH_TO_REMOVE=()
+    for pkg in cachyos-zsh-config oh-my-zsh-git zsh-autosuggestions zsh-completions zsh-history-substring-search zsh-syntax-highlighting zsh-theme-powerlevel10k zsh; do
+        if pacman -Q "$pkg" >/dev/null 2>&1; then
+            ZSH_TO_REMOVE+=("$pkg")
+        fi
+    done
+    if [ "${#ZSH_TO_REMOVE[@]}" -gt 0 ]; then
+        echo "==> Removing unused Zsh stack: ${ZSH_TO_REMOVE[*]}"
+        pacman -Rns --noconfirm "${ZSH_TO_REMOVE[@]}"
+    fi
 fi
 
 # ------------------------------------------------------------------------------

@@ -7,12 +7,17 @@ greetd
 # Core Desktop Applications
 alacritty
 dolphin
+loupe
+mpv
+ark
 btop
 fastfetch
 bat
 micro
 fzf
 cachyos-packageinstaller
+cachy-update
+lazydocker
 
 # CachyOS Desktop Theme, Portals & Recovery
 adw-gtk-theme
@@ -35,6 +40,12 @@ fcitx5-lotus-bin
 # Shell & Prompt
 fish
 starship
+
+# Fonts
+ttf-meslo-nerd
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
 
 # Wayland Utilities & Media
 wtype
