@@ -51,21 +51,31 @@ def svg_wrap(body: str) -> str:
     )
 
 def rect_base(color: str) -> str:
-    return f'<rect x="6" y="4" width="12" height="12" fill="{color}"/>'
+    return f'<rect x="6" y="4" width="12" height="12" fill="{color}" shape-rendering="crispEdges"/>'
 
 hover_glyphs = {
-    "iconify": lambda fg: f'<rect x="8.8" y="9.25" width="6.4" height="1.5" fill="{fg}"/>',
+    "iconify": lambda fg: f'<rect x="9" y="9" width="6" height="2" fill="{fg}" shape-rendering="crispEdges"/>',
     "max": lambda fg: (
-        f'<polygon points="10.2,6.5 15.5,6.5 15.5,11.8" fill="{fg}"/>'
-        f'<polygon points="8.5,8.2 8.5,13.5 13.8,13.5" fill="{fg}"/>'
+        f'<g fill="{fg}" shape-rendering="crispEdges">'
+        # Symmetric 4x4 outward corner triangles inside x=8..15, y=6..13 (exact 2px border on all 4 sides)
+        f'<rect x="12" y="6" width="4" height="1"/><rect x="13" y="7" width="3" height="1"/>'
+        f'<rect x="14" y="8" width="2" height="1"/><rect x="15" y="9" width="1" height="1"/>'
+        f'<rect x="8" y="10" width="1" height="1"/><rect x="8" y="11" width="2" height="1"/>'
+        f'<rect x="8" y="12" width="3" height="1"/><rect x="8" y="13" width="4" height="1"/>'
+        f"</g>"
     ),
     "max_toggled": lambda fg: (
-        f'<polygon points="12.5,6.2 12.5,9.5 15.8,9.5" fill="{fg}"/>'
-        f'<polygon points="8.2,10.5 11.5,10.5 11.5,13.8" fill="{fg}"/>'
+        f'<g fill="{fg}" shape-rendering="crispEdges">'
+        # Symmetric 4x4 inward corner triangles inside x=8..15, y=6..13 (exact 2px border on all 4 sides)
+        f'<rect x="12" y="6" width="1" height="1"/><rect x="12" y="7" width="2" height="1"/>'
+        f'<rect x="12" y="8" width="3" height="1"/><rect x="12" y="9" width="4" height="1"/>'
+        f'<rect x="8" y="10" width="4" height="1"/><rect x="9" y="11" width="3" height="1"/>'
+        f'<rect x="10" y="12" width="2" height="1"/><rect x="11" y="13" width="1" height="1"/>'
+        f"</g>"
     ),
     "close": lambda fg: (
-        f'<path d="M9.1 7.1 L14.9 12.9 M14.9 7.1 L9.1 12.9" '
-        f'stroke="{fg}" stroke-width="1.5" stroke-linecap="butt"/>'
+        f'<path d="M9.25 7.25 L14.75 12.75 M14.75 7.25 L9.25 12.75" '
+        f'stroke="{fg}" stroke-width="1.35" stroke-linecap="butt"/>'
     ),
 }
 
