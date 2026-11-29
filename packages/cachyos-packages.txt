@@ -6,6 +6,7 @@ greetd
 
 # Core Desktop Applications
 alacritty
+luciole-git
 dolphin
 loupe
 mpv

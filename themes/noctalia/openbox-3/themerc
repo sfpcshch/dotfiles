@@ -1,10 +1,10 @@
 # Fallback theme when Noctalia themerc-override is absent
 border.width: 1
-window.button.width: 16
-window.button.height: 16
-window.button.spacing: 1
-window.titlebar.padding.width: 6
-window.titlebar.padding.height: 3
+window.button.width: 24
+window.button.height: 22
+window.button.spacing: 0
+window.titlebar.padding.width: 4
+window.titlebar.padding.height: 2
 
 # window border
 window.active.border.color: #fbb0d7
