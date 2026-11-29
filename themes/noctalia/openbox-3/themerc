@@ -1,10 +1,10 @@
 # Fallback theme when Noctalia themerc-override is absent
 border.width: 1
 window.button.width: 24
-window.button.height: 22
+window.button.height: 20
 window.button.spacing: 0
-window.titlebar.padding.width: 4
-window.titlebar.padding.height: 2
+window.titlebar.padding.width: 2
+window.titlebar.padding.height: 0
 
 # window border
 window.active.border.color: #fbb0d7
@@ -24,7 +24,7 @@ window.inactive.label.text.color: #9c8d93
 window.label.text.justify: left
 
 # window button hover overlay
-window.button.hover.bg.color: #50434980
+window.button.hover.bg.color: #e3e2e922
 window.button.hover.bg.corner-radius: 0
 
 # window buttons (XBM square controls)
