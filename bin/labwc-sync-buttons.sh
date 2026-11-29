@@ -57,11 +57,11 @@ hover_glyphs = {
     "iconify": lambda fg: f'<rect x="9" y="9" width="6" height="2" fill="{fg}" shape-rendering="crispEdges"/>',
     "max": lambda fg: (
         f'<g fill="{fg}" shape-rendering="crispEdges">'
-        # Symmetric 3x3 outward corner triangles inside x=9..14, y=7..12 (exact 3px border on all 4 sides)
-        f'<rect x="12" y="7" width="3" height="1"/><rect x="13" y="8" width="2" height="1"/>'
-        f'<rect x="14" y="9" width="1" height="1"/>'
-        f'<rect x="9" y="10" width="1" height="1"/><rect x="9" y="11" width="2" height="1"/>'
-        f'<rect x="9" y="12" width="3" height="1"/>'
+        # Symmetric 4x4 outward corner triangles inside x=9..14, y=7..12 (exact 3px border on all 4 sides)
+        f'<rect x="11" y="7" width="4" height="1"/><rect x="12" y="8" width="3" height="1"/>'
+        f'<rect x="13" y="9" width="2" height="1"/><rect x="14" y="10" width="1" height="1"/>'
+        f'<rect x="9" y="9" width="1" height="1"/><rect x="9" y="10" width="2" height="1"/>'
+        f'<rect x="9" y="11" width="3" height="1"/><rect x="9" y="12" width="4" height="1"/>'
         f"</g>"
     ),
     "max_toggled": lambda fg: (
