@@ -1,4 +1,0 @@
-# Blend Umbriel title bar seamlessly into active theme surface color
-[colors.title_bar]
-background = "#{{colors.surface.default.hex_stripped}}FF"
-background_unfocused = "#{{colors.surface.default.hex_stripped}}FF"

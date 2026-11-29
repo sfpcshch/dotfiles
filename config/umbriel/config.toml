@@ -2,7 +2,7 @@
 # Validate edits with: umbriel config validate
 
 [include.optional]
-files = ["noctalia-blend.toml", "noctalia.toml"]
+files = []
 
 # ==============================================================================
 # General & Session Environment
