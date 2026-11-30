@@ -20,6 +20,7 @@ xwayland_xsettings = true
 QT_QPA_PLATFORM = "wayland;xcb"
 QT_QPA_PLATFORMTHEME = "qt6ct"
 GDK_BACKEND = "wayland,x11,*"
+GSK_RENDERER = "gl"
 _JAVA_AWT_WM_NONREPARENTING = "1"
 XMODIFIERS = "@im=fcitx"
 QT_IM_MODULE = "fcitx"
