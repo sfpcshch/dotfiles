@@ -3,14 +3,9 @@ palette = "noctalia"
 
 add_newline = true
 
-# Sharp 0px Monet Powerline ribbon (left) + contextual telemetry pills (right)
-format = '''
-[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python[](fg:prev_bg)$fill$status$jobs$cmd_duration$time
-$character'''
-
-[fill]
-symbol = " "
-style = ""
+# 1-line sharp 0px Monet Powerline ribbon (left) + native Fish right_format pills (zero resize reflow!)
+format = '''[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python[](fg:prev_bg)$character'''
+right_format = '''$status$jobs$cmd_duration$time'''
 
 [username]
 show_always = false
@@ -71,10 +66,11 @@ time_format = "%R"
 style = "bg:surface1 fg:subtext1"
 format = "[](fg:surface1 bg:prev_bg)[ $time ]($style)"
 
+# Custom interlocked Powerline double-blade echo () in Monet primary + tertiary tones
 [character]
-success_symbol = "[❯](bold green)"
-error_symbol = "[❯](bold red)"
-vimcmd_symbol = "[❮](bold cyan)"
+success_symbol = "[](fg:green)[](fg:yellow)"
+error_symbol = "[](bold red)[](bold red)"
+vimcmd_symbol = "[](bold cyan)[](bold cyan)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
