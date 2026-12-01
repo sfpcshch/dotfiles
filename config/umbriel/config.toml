@@ -283,6 +283,10 @@ outer_border_width = 0
 shadow = false
 
 [[window_rule]]
+match.app_id = "^Alacritty$"
+default_floating_size_px = { width = 960, height = 620 }
+
+[[window_rule]]
 match.app_id = "^dev.noctalia.Noctalia$"
 default_floating = true
 default_floating_size_px = { width = 1020, height = 800 }

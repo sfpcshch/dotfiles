@@ -3,23 +3,34 @@ palette = "noctalia"
 
 add_newline = true
 
-# Block 1: Fast username/session module (<1ms, direct memory lookup, root warning)
-# Powerline multi-color segments with prev_bg transitions for dynamic git/duration handling
+# Sharp 0px Monet Powerline ribbon (left) + contextual telemetry pills (right)
 format = '''
-[┌](green)$username[](fg:green bg:blue)$directory$git_branch$git_status$cmd_duration[](fg:prev_bg bg:surface1)$time[](fg:prev_bg)
+[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python[](fg:prev_bg)$fill$status$jobs$cmd_duration$time
 $character'''
 
+[fill]
+symbol = " "
+style = ""
+
 [username]
-show_always = true
-style_user = "bg:green fg:base bold"
+show_always = false
+style_user = "bg:red fg:base bold"
 style_root = "bg:red fg:base bold"
-format = "[ 󰣇 $user ]($style)"
+format = "[](fg:prev_bg bg:red)[ $user ]($style)"
+
+[hostname]
+ssh_only = true
+style = "bg:red fg:base bold"
+format = "[󰣀 $hostname ]($style)"
 
 [directory]
 style = "bg:blue fg:base bold"
-format = "[  $path ]($style)"
+read_only = "󰌾 "
+read_only_style = "bg:blue fg:base bold"
+format = "[](fg:prev_bg bg:blue)[  $path ]($style)[$read_only]($read_only_style)"
 truncation_length = 3
 truncation_symbol = "…/"
+truncate_to_repo = false
 
 [git_branch]
 style = "bg:yellow fg:base bold"
@@ -27,25 +38,43 @@ symbol = " "
 format = "[](fg:prev_bg bg:yellow)[ $symbol$branch ]($style)"
 
 [git_status]
-style = "bg:yellow fg:red bold"
+style = "bg:yellow fg:base bold"
 format = "([$all_status$ahead_behind ]($style))"
+
+[python]
+detect_files = []
+detect_extensions = []
+detect_folders = []
+python_binary = []
+style = "bg:cyan fg:base bold"
+symbol = " "
+format = "[](fg:prev_bg bg:cyan)[ $symbol$virtualenv ]($style)"
+
+[status]
+disabled = false
+style = "bg:red fg:base bold"
+format = "[](fg:red bg:prev_bg)[ ✘ $status ]($style)"
+
+[jobs]
+style = "bg:sapphire fg:base bold"
+symbol = "󰒓 "
+format = "[](fg:sapphire bg:prev_bg)[ $symbol$number ]($style)"
 
 [cmd_duration]
 min_time = 2_000
-style = "bg:surface0 fg:yellow bold"
-format = "[](fg:prev_bg bg:surface0)[ 󰅐 $duration ]($style)"
+style = "bg:magenta fg:base bold"
+format = "[](fg:magenta bg:prev_bg)[ 󰅐 $duration ]($style)"
 
-# Timestamp marker segment
 [time]
 disabled = false
 time_format = "%R"
-style = "bg:surface1 fg:white bold"
-format = "[  $time ]($style)"
+style = "bg:surface1 fg:subtext1"
+format = "[](fg:surface1 bg:prev_bg)[ $time ]($style)"
 
-# Input prompt line, seamless gapless ⚡ symbol matching the frame connector
 [character]
-success_symbol = "[└⚡](bold green) "
-error_symbol = "[└⚡](bold red) "
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold cyan)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
@@ -53,40 +82,40 @@ error_symbol = "[└⚡](bold red) "
 
 [palettes.noctalia]
 # Standard colors
-blue      = "#e6bad7"
+blue      = "#dec38c"
 red       = "#ffb4ab"
-green     = "#bcc3ff"
-yellow    = "#c4c5dd"
-cyan      = "#b5cad7"
-magenta   = "#d4bcfa"
-white     = "#c7c5d0"
-black     = "#46464f"
+green     = "#fbb88f"
+yellow    = "#e4bdc4"
+cyan      = "#d3c1d8"
+magenta   = "#ecb7dc"
+white     = "#d8c2be"
+black     = "#534341"
 
 # Extended palette (Catppuccin-compatible names)
-rosewater = "#eecded"
+rosewater = "#f5cce5"
 flamingo  = "#ffcbc5"
-pink      = "#b1def7"
-mauve     = "#d4bcfa"
+pink      = "#edccff"
+mauve     = "#ecb7dc"
 maroon    = "#ffcbc5"
-peach     = "#eecded"
-teal      = "#b5cad7"
-sky       = "#b6e0d7"
-sapphire  = "#ffd08f"
-lavender  = "#b1def7"
+peach     = "#f5cce5"
+teal      = "#d3c1d8"
+sky       = "#cdd7f7"
+sapphire  = "#ddda8d"
+lavender  = "#edccff"
 
 # Text shades
-text      = "#e4e1e9"
-subtext1  = "#c7c5d0"
-subtext0  = "#90909a"
+text      = "#f1dedc"
+subtext1  = "#d8c2be"
+subtext0  = "#a08c89"
 
 # Surface shades
-overlay2  = "#90909a"
-overlay1  = "#90909a"
-overlay0  = "#46464f"
-surface2  = "#46464f"
-surface1  = "#46464f"
-surface0  = "#131318"
-base      = "#131318"
-mantle    = "#131318"
-crust     = "#131318"
+overlay2  = "#a08c89"
+overlay1  = "#a08c89"
+overlay0  = "#534341"
+surface2  = "#534341"
+surface1  = "#534341"
+surface0  = "#1a1110"
+base      = "#1a1110"
+mantle    = "#1a1110"
+crust     = "#1a1110"
 # <<< NOCTALIA STARSHIP PALETTE <<<
