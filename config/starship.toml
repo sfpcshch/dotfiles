@@ -3,9 +3,9 @@ palette = "noctalia"
 
 add_newline = true
 
-# Sharp 0px Noctalia-native Monet cards (zero Powerline triangles, zero resize reflow, <1ms)
+# Sharp 0px Noctalia-native Monet cards + muted timestamp + color-&-shape-adaptive prompt (<1ms)
 format = '''
-[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
+[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status$time
 $character'''
 
 [username]
@@ -61,11 +61,17 @@ disabled = false
 style = "bg:red fg:base bold"
 format = " [ ✘ $status ]($style)"
 
-# Floating geometric Monet star centered under 󰣇 (zero vertical merging with Line 1)
+[time]
+disabled = false
+time_format = "%R"
+style = "fg:subtext0"
+format = "  [$time]($style)"
+
+# Color-and-shape-adaptive prompt centered under 󰣇 (unmistakable across all Monet palettes)
 [character]
-success_symbol = "[ ✦](bold green)"
-error_symbol = "[ ✦](bold red)"
-vimcmd_symbol = "[ ✧](bold cyan)"
+success_symbol = "[ 󱐋](bold green)"
+error_symbol = "[ ✘](bold red)"
+vimcmd_symbol = "[ ❮](bold cyan)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
