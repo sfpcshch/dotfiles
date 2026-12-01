@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Dotfiles Installer & Configuration Sync
-# Labwc + Noctalia Shell + Windows-style Desktop + Fcitx5 (Arch / CachyOS)
+# Umbriel (+ Labwc fallback) + Noctalia Shell + Windows-style Desktop (Arch / CachyOS)
 # ==============================================================================
 
 set -e
@@ -20,7 +20,7 @@ NC='\033[0m' # No Color
 print_banner() {
     echo -e "${BLUE}====================================================${NC}"
     echo -e "${GREEN}  CachyOS / Arch Linux Desktop Setup & Dotfiles     ${NC}"
-    echo -e "${BLUE}  Labwc + Noctalia + Starship + Windows-style Keys  ${NC}"
+    echo -e "${BLUE}  Umbriel + Noctalia + Starship + Windows-style Keys${NC}"
     echo -e "${BLUE}====================================================${NC}"
     echo ""
 }
@@ -87,18 +87,6 @@ if [ "$SAVE_MODE" = true ]; then
             mkdir -p "$DOTFILES_DIR/config/noctalia/templates"
             cp -a "$HOME/.config/noctalia/templates/"* "$DOTFILES_DIR/config/noctalia/templates/" 2>/dev/null || true
         fi
-    fi
-
-    # Noctalia Community Templates (save custom templates & sync cache)
-    state_templates="$HOME/.local/state/noctalia/community-templates"
-    if [ -d "$state_templates" ]; then
-        for t in telegram starship; do
-            if [ -d "$state_templates/$t" ]; then
-                mkdir -p "$DOTFILES_DIR/community-templates/$t"
-                cp -a "$state_templates/$t/"* "$DOTFILES_DIR/community-templates/$t/" 2>/dev/null || true
-                [ -f "$state_templates/$t/.noctalia-cache.json" ] && cp -a "$state_templates/$t/.noctalia-cache.json" "$DOTFILES_DIR/community-templates/$t/"
-            fi
-        done
     fi
 
     # GTK 3.0 & GTK 4.0 (save gtk.css and settings.ini; exclude generated noctalia.css)
@@ -405,25 +393,13 @@ fi
 cp -a "$DOTFILES_DIR/applications/"* "$HOME/.local/share/applications/" 2>/dev/null || true
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
-# Deploy Noctalia community templates optimizations & sync metadata
-if [ -d "$DOTFILES_DIR/community-templates" ]; then
-    mkdir -p "$HOME/.local/state/noctalia/community-templates"
-    for t in "$DOTFILES_DIR/community-templates/"*; do
-        [ -d "$t" ] || continue
-        base="$(basename "$t")"
-        mkdir -p "$HOME/.local/state/noctalia/community-templates/$base"
-        cp -a "$t/"* "$HOME/.local/state/noctalia/community-templates/$base/" 2>/dev/null || true
-        [ -f "$t/.noctalia-cache.json" ] && cp -a "$t/.noctalia-cache.json" "$HOME/.local/state/noctalia/community-templates/$base/"
-    done
-fi
-
 # Deploy ~/.profile (Login shell / display manager environment)
 if [ -f "$DOTFILES_DIR/profile" ]; then
     cp -a "$DOTFILES_DIR/profile" "$HOME/.profile"
 fi
 
 # Ensure executable permissions
-chmod +x "$HOME/.local/bin/"*.sh "$HOME/.local/bin/captive-portal-agent" 2>/dev/null || true
+chmod +x "$HOME/.local/bin/"*.sh "$HOME/.local/bin/captive-portal-agent" "$HOME/.local/bin/xdg-terminal-exec" 2>/dev/null || true
 chmod +x "$HOME/.config/labwc/autostart" 2>/dev/null || true
 
 # 5. Ensure ~/.local/bin is in PATH (Idempotent)
@@ -451,6 +427,7 @@ fi
 echo -e "${BLUE}==>${NC} Validating and reloading configuration..."
 if command -v noctalia >/dev/null 2>&1; then
     noctalia config validate >/dev/null 2>&1 && echo -e "${GREEN}✓ Noctalia configuration is valid!${NC}"
+    noctalia msg templates-apply >/dev/null 2>&1 || true
 fi
 
 if [ -n "${UMBRIEL_SOCKET:-}" ] && command -v umbriel >/dev/null 2>&1; then
@@ -465,10 +442,10 @@ echo ""
 echo -e "${GREEN}====================================================${NC}"
 echo -e "${GREEN}✓ INSTALLATION COMPLETED SUCCESSFULLY!              ${NC}"
 echo -e "${GREEN}====================================================${NC}"
-echo -e "• Sharp titlebar theme: Active."
+echo -e "• Sharp 0px Umbriel + Noctalia theme: Active."
 echo -e "• Windows-style shortcuts (Win+D, Win+E, Win+A, etc.): Ready."
 echo -e "• Natural touchpad gestures: Configured."
-echo -e "• Starship Powerline prompt with Noctalia palette: Ready."
+echo -e "• Starship Monet prompt + Papirus-Noctalia icons: Ready."
 echo -e "• Automated Wallhaven wallpaper cycling (Win+W): Installed."
 echo ""
 echo -e "${YELLOW}Next step (requires sudo):${NC} Run the CachyOS system setup script to configure"

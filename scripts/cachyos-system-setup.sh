@@ -85,14 +85,12 @@ echo "==> Target user: $TARGET_USER ($TARGET_HOME)"
 SHARED_PKGS=(
     adw-gtk-theme
     breeze
-    cachyos-alacritty-config
     gnome-keyring
     gpu-screen-recorder
     noctalia
     qt6ct
     umbriel
     wl-clipboard
-    wlr-randr
     xorg-xwayland
     xdg-desktop-portal-gtk
     xdg-desktop-portal-umbriel

@@ -26,7 +26,6 @@ adw-gtk-theme
 papirus-icon-theme
 breeze
 qt6ct
-cachyos-alacritty-config
 cachyos-recovery
 xdg-desktop-portal-gtk
 xdg-desktop-portal-wlr
@@ -52,11 +51,9 @@ noto-fonts-emoji
 # Wayland Utilities & Media
 wtype
 wl-clipboard
-wlr-randr
 xorg-xwayland
 grim
 slurp
-imagemagick
 jq
 curl
 git

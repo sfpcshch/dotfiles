@@ -6,7 +6,8 @@ source /usr/share/cachyos-fish-config/cachyos-config.fish
 #    # smth smth
 #end
 
-# Development Environment (Java & Android)
+# Login PATH & Development Environment (start-umbriel runs `fish -l` and imports this into systemd)
+fish_add_path -p "$HOME/.local/bin"
 if not set -q JAVA_HOME
     set -gx JAVA_HOME $HOME/.local/share/java/jdk-17.0.20.1+1
 end
@@ -70,6 +71,3 @@ if status is-interactive
         alias lzd="lazydocker"
     end
 end
-
-# Hermes Agent command
-fish_add_path "$HOME/.local/bin"

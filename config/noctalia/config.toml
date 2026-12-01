@@ -164,10 +164,6 @@ text = "│"
 [widget.show_desktop.actions]
 left = "exec toggle-desktop.sh"
 
-
-
-
-
 [widget.battery]
 show_label = false
 

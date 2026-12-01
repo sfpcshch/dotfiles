@@ -9,8 +9,8 @@
       "top": 0
     },
     "color": {
-      "1": "#ffb463",
-      "2": "#e7bd63"
+      "1": "#63d0ee",
+      "2": "#63cad5"
     }
   },
   "display": {
@@ -21,13 +21,13 @@
       "binaryPrefix": "jedec"
     },
     "color": {
-      "keys": "#ffb4a9",
-      "title": "#e7bdb6"
+      "keys": "#8ad0ee",
+      "title": "#b4cad5"
     },
     "percent": {
       "color": {
-        "green": "#dec38c",
-        "yellow": "#ffb4a9",
+        "green": "#c5c3ea",
+        "yellow": "#8ad0ee",
         "red": "#ffb4ab"
       }
     }
@@ -110,12 +110,26 @@
     },
     "break",
     {
-      "type": "custom",
-      "format": " {#31}■  {#32}■  {#33}■  {#34}■  {#35}■  {#36}■  {#37}■{#}"
+      "type": "colors",
+      "symbol": "block",
+      "block": {
+        "width": 3,
+        "range": [
+          1,
+          7
+        ]
+      }
     },
     {
-      "type": "custom",
-      "format": " {#91}■  {#92}■  {#93}■  {#94}■  {#95}■  {#96}■  {#97}■{#}"
+      "type": "colors",
+      "symbol": "block",
+      "block": {
+        "width": 3,
+        "range": [
+          9,
+          15
+        ]
+      }
     }
   ]
 }

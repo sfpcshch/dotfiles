@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Đăng nhập Wi-Fi (Captive Portal)
 Comment=Kiểm tra và mở trang xác thực đăng nhập mạng Wi-Fi
-Exec=/home/tung/.local/bin/captive-portal-agent --now
+Exec=captive-portal-agent --now
 Icon=network-wireless-symbolic
 Terminal=false
 Type=Application
