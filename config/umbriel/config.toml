@@ -174,15 +174,17 @@ sensitivity = 0.0
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+T" = { action = "window-toggle-floating", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
+"Mod+H" = { action = "window-minimize", repeat = false }
+"Mod+Shift+H" = { action = "window-restore-minimized", repeat = false }
 "Mod+R" = { action = "window-cycle-primary-extent", repeat = false }
 "Mod+Minus" = "window-modify-primary-extent -0.05"
 "Mod+Equal" = "window-modify-primary-extent +0.05"
 "Mod+BracketLeft" = { action = "window-consume-or-expel-left", repeat = false }
 "Mod+BracketRight" = { action = "window-consume-or-expel-right", repeat = false }
-"Mod+Shift+T" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+G" = { action = "column-toggle-tabbed", repeat = false }
 "Mod+Alt+Left" = { action = "column-focus-tab-previous", repeat = false }
 "Mod+Alt+Right" = { action = "column-focus-tab-next", repeat = false }
-"Mod+Alt+T" = { action = "layout-toggle-split", repeat = false }
+"Mod+J" = { action = "layout-toggle-split", repeat = false }
 "Mod+BackSpace" = { action = "column-center", repeat = false }
 "Mod+Shift+BackSpace" = { action = "window-center", repeat = false }
 "Mod+Ctrl+Shift+Left" = { action = "window-move-to-output-left", repeat = false }
