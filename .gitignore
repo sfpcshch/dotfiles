@@ -6,8 +6,6 @@ config/fastfetch/themes/
 config/gtk-3.0/noctalia.css
 config/gtk-4.0/noctalia.css
 config/superfile/theme/
-config/fish/conf.d/noctalia.fish
-config/mpv/noctalia.conf
 
 # Dynamic cached layouts from Fcitx5
 config/fcitx5/conf/cached_layouts
