@@ -12,7 +12,6 @@ luciole-git
 superfile
 qview
 mpv
-ark
 btop
 fastfetch
 bat

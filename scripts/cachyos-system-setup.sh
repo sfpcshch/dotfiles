@@ -86,7 +86,6 @@ SHARED_PKGS=(
     adw-gtk-theme
     breeze
     cachyos-alacritty-config
-    capitaine-cursors
     gnome-keyring
     gpu-screen-recorder
     noctalia
