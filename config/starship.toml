@@ -3,69 +3,67 @@ palette = "noctalia"
 
 add_newline = true
 
-# Sharp 0px Noctalia-native Monet split-cards (no redundant distro icon, zero resize reflow, <1ms)
+# Ultra-minimal Pure/Hydro-inspired Monet typography (zero boxes, zero redundant icons, <1ms)
 format = '''
 $username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
 $character'''
 
 [username]
 show_always = false
-style_user = "bg:red fg:base bold"
-style_root = "bg:red fg:base bold"
-format = "[ $user ]($style)"
+style_user = "bold red"
+style_root = "bold red"
+format = "[$user]($style) "
 
 [hostname]
 ssh_only = true
-style = "bg:red fg:base bold"
-format = "[󰣀 $hostname ]($style)"
+style = "bold red"
+format = "[@$hostname]($style) "
 
 [directory]
-style = "bg:surface1 fg:text bold"
+style = "bold green"
 read_only = " 󰌾"
-read_only_style = "bg:surface1 fg:red bold"
-format = "[  ](bg:green fg:base bold)[ $path]($style)[$read_only]($read_only_style)[ ](bg:surface1)"
+read_only_style = "bold red"
+format = "[$path]($style)[$read_only]($read_only_style)"
 truncation_length = 3
 truncation_symbol = "…/"
 truncate_to_repo = false
 
 [git_branch]
-style = "bg:blue fg:base bold"
+style = "bold blue"
 symbol = " "
-format = " [ $symbol$branch ]($style)"
+format = " [$symbol$branch]($style)"
 
 [git_status]
-style = "bg:surface1 fg:red bold"
-format = "([ $all_status$ahead_behind ]($style))"
+style = "bold red"
+format = "([ $all_status$ahead_behind]($style))"
 
 [python]
 detect_files = []
 detect_extensions = []
 detect_folders = []
 python_binary = []
-style = "bg:cyan fg:base bold"
-symbol = " "
-format = " [ $symbol$virtualenv ]($style)"
+style = "bold cyan"
+format = " [($virtualenv)]($style)"
 
 [jobs]
-style = "bg:sapphire fg:base bold"
-symbol = "󰒓 "
-format = " [ $symbol$number ]($style)"
+style = "bold sapphire"
+format = " [󰒓 $number]($style)"
 
 [cmd_duration]
 min_time = 2_000
-style = "bg:magenta fg:base bold"
-format = " [ 󰅐 $duration ]($style)"
+style = "bold magenta"
+format = " [$duration]($style)"
 
 [status]
 disabled = false
-style = "bg:red fg:base bold"
-format = " [ ✘ $status ]($style)"
+style = "bold red"
+format = " [✘ $status]($style)"
 
-# Lambda prompt aligned directly under the folder badge (col 1); flips both shape + color on error
+# Flush-left lambda aligned under path; flips both shape + color on error
 [character]
-success_symbol = "[ λ](bold green)"
-error_symbol = "[ ✘](bold red)"
-vimcmd_symbol = "[ ❮](bold cyan)"
+success_symbol = "[λ](bold green)"
+error_symbol = "[✘](bold red)"
+vimcmd_symbol = "[❮](bold cyan)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
