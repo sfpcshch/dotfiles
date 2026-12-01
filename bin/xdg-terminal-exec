@@ -1,26 +1,81 @@
-#!/bin/sh
-# xdg-terminal-exec implementation for Alacritty (Portable & Unbreakable)
-# Launch detached in user app.slice (or nohup fallback) so temporary scopes cannot kill it
+#!/usr/bin/env bash
+# XDG Terminal Execution Spec wrapper for Alacritty (supports --dir, --title, --app-id, --hold, --, -e)
+set -euo pipefail
 
-if [ "$1" = "--" ] || [ "$1" = "-e" ]; then
-    shift
-fi
+WORKDIR=""
+TITLE=""
+APP_ID=""
+HOLD=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dir=*)
+            WORKDIR="${1#*=}"
+            shift
+            ;;
+        --dir)
+            shift
+            WORKDIR="${1:-}"
+            [ $# -gt 0 ] && shift
+            ;;
+        --title=*)
+            TITLE="${1#*=}"
+            shift
+            ;;
+        --title)
+            shift
+            TITLE="${1:-}"
+            [ $# -gt 0 ] && shift
+            ;;
+        --app-id=*)
+            APP_ID="${1#*=}"
+            shift
+            ;;
+        --app-id)
+            shift
+            APP_ID="${1:-}"
+            [ $# -gt 0 ] && shift
+            ;;
+        --hold)
+            HOLD=1
+            shift
+            ;;
+        --|-e)
+            shift
+            break
+            ;;
+        --*)
+            # Ignore unknown XDG spec options rather than passing them as commands
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
 
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 export DISPLAY="${DISPLAY:-:0}"
 
 TERM_BIN="$(command -v alacritty || command -v foot || command -v kitty || command -v xterm || echo /usr/bin/alacritty)"
+TERM_NAME="$(basename "$TERM_BIN")"
+
+TERM_ARGS=()
+if [ "$TERM_NAME" = "alacritty" ]; then
+    [ -n "$WORKDIR" ] && TERM_ARGS+=(--working-directory "$WORKDIR")
+    [ -n "$TITLE" ] && TERM_ARGS+=(--title "$TITLE")
+    [ -n "$APP_ID" ] && TERM_ARGS+=(--class "$APP_ID")
+    [ "$HOLD" -eq 1 ] && TERM_ARGS+=(--hold)
+fi
+
+if [ $# -gt 0 ]; then
+    TERM_ARGS+=(-e "$@")
+fi
 
 if command -v systemd-run >/dev/null 2>&1; then
-    if [ $# -gt 0 ]; then
-        systemd-run --user --slice=app.slice "$TERM_BIN" -e "$@" >/dev/null 2>&1
-    else
-        systemd-run --user --slice=app.slice "$TERM_BIN" >/dev/null 2>&1
-    fi
+    RUN_ARGS=(--user --collect --slice=app.slice)
+    [ -n "$WORKDIR" ] && RUN_ARGS+=(--working-directory="$WORKDIR")
+    systemd-run "${RUN_ARGS[@]}" -- "$TERM_BIN" "${TERM_ARGS[@]}" >/dev/null 2>&1
 else
-    if [ $# -gt 0 ]; then
-        nohup "$TERM_BIN" -e "$@" >/dev/null 2>&1 &
-    else
-        nohup "$TERM_BIN" >/dev/null 2>&1 &
-    fi
+    nohup "$TERM_BIN" "${TERM_ARGS[@]}" >/dev/null 2>&1 &
 fi
