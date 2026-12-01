@@ -16,6 +16,7 @@ autostart = [
 xwayland = true
 xwayland_xsettings = true
 show_cheatsheet = false
+focus_on_activate = true
 
 [environment]
 QT_QPA_PLATFORM = "wayland;xcb"
