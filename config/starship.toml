@@ -3,9 +3,9 @@ palette = "noctalia"
 
 add_newline = true
 
-# Ultra-minimal Pure/Hydro-inspired Monet typography (zero boxes, zero redundant icons, <1ms)
+# Ultra-minimal Pure/Hydro Monet typography with 1-col left inset (clear of 1px window border)
 format = '''
-$username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
+ $username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
 $character'''
 
 [username]
@@ -20,7 +20,7 @@ style = "bold red"
 format = "[@$hostname]($style) "
 
 [directory]
-style = "bold green"
+style = "bold blue"
 read_only = " 󰌾"
 read_only_style = "bold red"
 format = "[$path]($style)[$read_only]($read_only_style)"
@@ -29,7 +29,7 @@ truncation_symbol = "…/"
 truncate_to_repo = false
 
 [git_branch]
-style = "bold blue"
+style = "bold green"
 symbol = " "
 format = " [$symbol$branch]($style)"
 
@@ -59,11 +59,11 @@ disabled = false
 style = "bold red"
 format = " [✘ $status]($style)"
 
-# Flush-left lambda aligned under path; flips both shape + color on error
+# Distinct Monet accent (sky) + 1-col left inset aligned directly under path; flips shape + color on error
 [character]
-success_symbol = "[λ](bold green)"
-error_symbol = "[✘](bold red)"
-vimcmd_symbol = "[❮](bold cyan)"
+success_symbol = "[ λ](bold sky)"
+error_symbol = "[ ✘](bold red)"
+vimcmd_symbol = "[ ❮](bold yellow)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
