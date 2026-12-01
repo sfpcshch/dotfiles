@@ -4,7 +4,7 @@
     "type": "builtin",
     "source": "cachyos",
     "padding": {
-      "right": 3,
+      "right": 4,
       "left": 0,
       "top": 0
     },
@@ -37,7 +37,7 @@
     "title",
     {
       "type": "custom",
-      "format": "{#title}── system ────────────{#}"
+      "format": "{#title}── system ───────────{#}"
     },
     {
       "type": "os",
@@ -70,7 +70,7 @@
     },
     {
       "type": "custom",
-      "format": "{#title}── hardware ──────────{#}"
+      "format": "{#title}── hardware ─────────{#}"
     },
     {
       "type": "cpu",
@@ -106,14 +106,29 @@
     },
     {
       "type": "custom",
-      "format": "{#title}──────────────────────{#}"
+      "format": "{#title}─────────────────────{#}"
     },
     "break",
     {
       "type": "colors",
       "symbol": "block",
       "block": {
-        "width": 2
+        "width": 3,
+        "range": [
+          1,
+          7
+        ]
+      }
+    },
+    {
+      "type": "colors",
+      "symbol": "block",
+      "block": {
+        "width": 3,
+        "range": [
+          9,
+          15
+        ]
       }
     }
   ]

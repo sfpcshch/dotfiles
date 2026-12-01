@@ -61,11 +61,11 @@ disabled = false
 style = "bg:red fg:base bold"
 format = " [ ✘ $status ]($style)"
 
-# Crisp 0px vertical Monet accent bar (pairs with Alacritty's underline cursor `_`)
+# Floating geometric Monet star centered under 󰣇 (zero vertical merging with Line 1)
 [character]
-success_symbol = "[▌](bold green)"
-error_symbol = "[▌](bold red)"
-vimcmd_symbol = "[▌](bold cyan)"
+success_symbol = "[ ✦](bold green)"
+error_symbol = "[ ✦](bold red)"
+vimcmd_symbol = "[ ✧](bold cyan)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
