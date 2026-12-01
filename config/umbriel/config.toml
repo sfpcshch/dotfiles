@@ -29,15 +29,24 @@ BROWSER = "thorium-browser"
 ELECTRON_OZONE_PLATFORM_HINT = "auto"
 
 # ==============================================================================
-# Layout — Floating Windows-style Stacking with Flush Aero Snap
+# Layout — Stacking default with Seamless On-the-Fly Scrolling/Dwindle/Master
 # ==============================================================================
 [layout]
 mode = "stacking"
 gap = 0
+extent_presets = [0.333, 0.5, 0.667]
 client_maximize = "edges"
 
 [layout.stacking]
 drop_zones = true
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_focused = "on_overflow"
+center_on_overview_select = true
+
+[layout.tabs]
+middle_click_closes = true
 
 # ==============================================================================
 # Appearance — Sharp 0px Corners, Slim Titlebar, Native GPU Square Controls & Blur
@@ -146,19 +155,39 @@ sensitivity = 0.0
 "Ctrl+Alt+T" = { action = "spawn alacritty", repeat = false }
 "Ctrl+Shift+Escape" = { action = "spawn alacritty -e btop", repeat = false }
 
-# Windows Aero Snap & Window Management
-"Mod+Left" = { action = "window-set-region left", repeat = false }
-"Mod+Right" = { action = "window-set-region right", repeat = false }
-"Mod+Up" = { action = "window-toggle-maximize-to-edges", repeat = false }
-"Mod+Down" = { action = "window-minimize", repeat = false }
-"Mod+Shift+Down" = { action = "window-restore-minimized", repeat = false }
-"Mod+Alt+Down" = { action = "window-clear-region", repeat = false }
-"Mod+BackSpace" = { action = "window-center", repeat = false }
-"Mod+Shift+Left" = { action = "window-move-to-output-left", repeat = false }
-"Mod+Shift+Right" = { action = "window-move-to-output-right", repeat = false }
-"Mod+D" = { action = "workspace-toggle-show-desktop", repeat = false }
-"Mod+P" = { action = "window-toggle-pinned", repeat = false }
+# Universal Layout & Window Management (Stacking / Scrolling / Dwindle / Master)
+"Mod+BackSlash" = { action = "workspace-set-layout toggle stacking scrolling", repeat = false }
+"Mod+Shift+BackSlash" = { action = "workspace-set-layout toggle dwindle master", repeat = false }
+"Mod+Left" = "window-focus-left"
+"Mod+Right" = "window-focus-right"
+"Mod+Up" = "window-focus-up"
+"Mod+Down" = "window-focus-down"
+"Mod+Shift+Left" = "window-move-left"
+"Mod+Shift+Right" = "window-move-right"
+"Mod+Shift+Up" = "window-move-up"
+"Mod+Shift+Down" = "window-move-down"
+"Mod+WheelUp" = "window-focus-left"
+"Mod+WheelDown" = "window-focus-right"
+"Mod+MouseMiddle" = "layout-scroll-drag"
+"Mod+M" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Shift+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+T" = { action = "window-toggle-floating", repeat = false }
+"Mod+P" = { action = "window-toggle-pinned", repeat = false }
+"Mod+R" = { action = "window-cycle-primary-extent", repeat = false }
+"Mod+Minus" = "window-modify-primary-extent -0.05"
+"Mod+Equal" = "window-modify-primary-extent +0.05"
+"Mod+BracketLeft" = { action = "window-consume-or-expel-left", repeat = false }
+"Mod+BracketRight" = { action = "window-consume-or-expel-right", repeat = false }
+"Mod+Shift+T" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+Alt+Left" = { action = "column-focus-tab-previous", repeat = false }
+"Mod+Alt+Right" = { action = "column-focus-tab-next", repeat = false }
+"Mod+Alt+T" = { action = "layout-toggle-split", repeat = false }
+"Mod+BackSpace" = { action = "column-center", repeat = false }
+"Mod+Shift+BackSpace" = { action = "window-center", repeat = false }
+"Mod+Ctrl+Shift+Left" = { action = "window-move-to-output-left", repeat = false }
+"Mod+Ctrl+Shift+Right" = { action = "window-move-to-output-right", repeat = false }
+"Mod+D" = { action = "workspace-toggle-show-desktop", repeat = false }
 "Mod+Q" = { action = "window-close", repeat = false }
 "Alt+F4" = { action = "window-close", repeat = false }
 "Mod+Shift+Q" = { action = "window-kill", repeat = false }
@@ -173,6 +202,9 @@ sensitivity = 0.0
 # Dynamic Workspaces (stay on Workspace 1 for classic single-desktop feel, or jump to 2..5 anytime)
 "Mod+Ctrl+Left" = { action = "workspace-previous", repeat = false }
 "Mod+Ctrl+Right" = { action = "workspace-next", repeat = false }
+"Mod+Ctrl+WheelUp" = "workspace-previous"
+"Mod+Ctrl+WheelDown" = "workspace-next"
+"Mod+0" = { action = "workspace-focus-last", repeat = false }
 "Mod+1" = "workspace-switch 1"
 "Mod+2" = "workspace-switch 2"
 "Mod+3" = "workspace-switch 3"
