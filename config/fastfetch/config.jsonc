@@ -14,10 +14,7 @@
     }
   },
   "display": {
-    "separator": " ",
-    "key": {
-      "width": 2
-    },
+    "separator": "  ",
     "size": {
       "ndigits": 1,
       "spaceBeforeUnit": "never",

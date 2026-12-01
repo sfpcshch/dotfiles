@@ -3,8 +3,10 @@ palette = "noctalia"
 
 add_newline = true
 
-# 1-line sharp 0px Monet Powerline ribbon (left) + native Fish right_format pills (zero resize reflow!)
-format = '''[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python[](fg:prev_bg)$character'''
+# 2-line sharp 0px Monet Powerline ribbon (line 1) + full-width input with native Fish right_format (line 2)
+format = '''
+[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python[](fg:prev_bg)
+$character'''
 right_format = '''$status$jobs$cmd_duration$time'''
 
 [username]
