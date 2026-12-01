@@ -110,6 +110,23 @@ source = "wallpaper"
     output_path = "~/.cache/noctalia/thorium-color.json"
     post_hook = "bash -c 'p=/etc/chromium/policies/managed/noctalia-color.json; [ -w \"$p\" ] && cp -f \"$HOME/.cache/noctalia/thorium-color.json\" \"$p\" && pgrep -x thorium >/dev/null 2>&1 && timeout --kill-after=1s 3s thorium-browser --refresh-platform-policy --no-startup-window >/dev/null 2>&1 || true'"
 
+    [theme.templates.user.papirus-noctalia]
+    input_path = "~/.config/noctalia/templates/papirus-noctalia.env"
+    output_path = "~/.cache/noctalia/papirus-noctalia.env"
+    post_hook = "bash -c '\"$HOME/.local/bin/noctalia-sync-monet-extras.sh\" >/dev/null 2>&1 || true'"
+
+    [theme.templates.user.superfile-theme]
+    input_path = "~/.config/noctalia/templates/superfile-noctalia.toml"
+    output_path = "~/.config/superfile/theme/noctalia.toml"
+
+    [theme.templates.user.fish-theme]
+    input_path = "~/.config/noctalia/templates/fish-noctalia.fish"
+    output_path = "~/.config/fish/conf.d/noctalia.fish"
+
+    [theme.templates.user.mpv-theme]
+    input_path = "~/.config/noctalia/templates/mpv-noctalia.conf"
+    output_path = "~/.config/mpv/noctalia.conf"
+
 [widget.Spacer]
 length = 10
 type = "spacer"
