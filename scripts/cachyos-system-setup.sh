@@ -87,7 +87,6 @@ SHARED_PKGS=(
     breeze
     cachyos-alacritty-config
     capitaine-cursors
-    dolphin
     gnome-keyring
     gpu-screen-recorder
     noctalia

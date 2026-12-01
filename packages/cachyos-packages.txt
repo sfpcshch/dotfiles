@@ -9,8 +9,8 @@ greetd
 # Core Desktop Applications
 alacritty
 luciole-git
-dolphin
-loupe
+superfile
+qview
 mpv
 ark
 btop

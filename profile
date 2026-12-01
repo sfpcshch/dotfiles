@@ -18,7 +18,7 @@ _prepend_path "$JAVA_HOME/bin"
 _prepend_path "$HOME/.local/bin"
 unset -f _prepend_path
 
-# Qt Theme & Wayland Integration (Dolphin, Qt apps)
+# Qt Theme & Wayland Integration (qView, Qt apps)
 export QT_QPA_PLATFORMTHEME="qt6ct"
 export QT_QPA_PLATFORM="wayland;xcb"
 
