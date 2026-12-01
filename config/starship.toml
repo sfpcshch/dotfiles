@@ -3,9 +3,9 @@ palette = "noctalia"
 
 add_newline = true
 
-# Ultra-minimal Pure/Hydro Monet typography with 1-col left inset (clear of 1px window border)
+# Ultra-minimal Pure/Hydro Monet typography (zero indent, aligned flush-left, <1ms)
 format = '''
- $username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
+$username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
 $character'''
 
 [username]
@@ -59,11 +59,11 @@ disabled = false
 style = "bold red"
 format = " [✘ $status]($style)"
 
-# Distinct Monet accent (sky) + 1-col left inset aligned directly under path; flips shape + color on error
+# Distinct Monet accent (sky) aligned flush-left under path; flips shape + color on error
 [character]
-success_symbol = "[ λ](bold sky)"
-error_symbol = "[ ✘](bold red)"
-vimcmd_symbol = "[ ❮](bold yellow)"
+success_symbol = "[λ](bold sky)"
+error_symbol = "[✘](bold red)"
+vimcmd_symbol = "[❮](bold yellow)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
