@@ -3,17 +3,16 @@ palette = "noctalia"
 
 add_newline = true
 
-# 2-line sharp 0px Monet Powerline ribbon (line 1) + full-width input with native Fish right_format (line 2)
+# Sharp 0px Noctalia-native Monet cards (zero Powerline triangles, zero resize reflow, <1ms)
 format = '''
-[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python[](fg:prev_bg)
+[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
 $character'''
-right_format = '''$status$jobs$cmd_duration$time'''
 
 [username]
 show_always = false
 style_user = "bg:red fg:base bold"
 style_root = "bg:red fg:base bold"
-format = "[](fg:prev_bg bg:red)[ $user ]($style)"
+format = "[ $user ]($style)"
 
 [hostname]
 ssh_only = true
@@ -21,22 +20,22 @@ style = "bg:red fg:base bold"
 format = "[󰣀 $hostname ]($style)"
 
 [directory]
-style = "bg:blue fg:base bold"
-read_only = "󰌾 "
-read_only_style = "bg:blue fg:base bold"
-format = "[](fg:prev_bg bg:blue)[  $path ]($style)[$read_only]($read_only_style)"
+style = "bg:surface1 fg:text bold"
+read_only = " 󰌾"
+read_only_style = "bg:surface1 fg:red bold"
+format = "[  ](bg:surface1 fg:blue)[$path]($style)[$read_only]($read_only_style)[ ](bg:surface1)"
 truncation_length = 3
 truncation_symbol = "…/"
 truncate_to_repo = false
 
 [git_branch]
-style = "bg:yellow fg:base bold"
+style = "bg:blue fg:base bold"
 symbol = " "
-format = "[](fg:prev_bg bg:yellow)[ $symbol$branch ]($style)"
+format = " [ $symbol$branch ]($style)"
 
 [git_status]
-style = "bg:yellow fg:base bold"
-format = "([$all_status$ahead_behind ]($style))"
+style = "bg:surface1 fg:red bold"
+format = "([ $all_status$ahead_behind ]($style))"
 
 [python]
 detect_files = []
@@ -45,34 +44,28 @@ detect_folders = []
 python_binary = []
 style = "bg:cyan fg:base bold"
 symbol = " "
-format = "[](fg:prev_bg bg:cyan)[ $symbol$virtualenv ]($style)"
-
-[status]
-disabled = false
-style = "bg:red fg:base bold"
-format = "[](fg:red bg:prev_bg)[ ✘ $status ]($style)"
+format = " [ $symbol$virtualenv ]($style)"
 
 [jobs]
 style = "bg:sapphire fg:base bold"
 symbol = "󰒓 "
-format = "[](fg:sapphire bg:prev_bg)[ $symbol$number ]($style)"
+format = " [ $symbol$number ]($style)"
 
 [cmd_duration]
 min_time = 2_000
 style = "bg:magenta fg:base bold"
-format = "[](fg:magenta bg:prev_bg)[ 󰅐 $duration ]($style)"
+format = " [ 󰅐 $duration ]($style)"
 
-[time]
+[status]
 disabled = false
-time_format = "%R"
-style = "bg:surface1 fg:subtext1"
-format = "[](fg:surface1 bg:prev_bg)[ $time ]($style)"
+style = "bg:red fg:base bold"
+format = " [ ✘ $status ]($style)"
 
-# Custom interlocked Powerline double-blade echo () in Monet primary + tertiary tones
+# Crisp 0px vertical Monet accent bar (pairs with Alacritty's underline cursor `_`)
 [character]
-success_symbol = "[](fg:green)[](fg:yellow)"
-error_symbol = "[](bold red)[](bold red)"
-vimcmd_symbol = "[](bold cyan)[](bold cyan)"
+success_symbol = "[▌](bold green)"
+error_symbol = "[▌](bold red)"
+vimcmd_symbol = "[▌](bold cyan)"
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
 # Noctalia Starship Palette
