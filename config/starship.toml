@@ -3,9 +3,9 @@ palette = "noctalia"
 
 add_newline = true
 
-# Sharp 0px Noctalia-native Monet cards + muted timestamp + color-&-shape-adaptive prompt (<1ms)
+# Sharp 0px Noctalia-native Monet split-cards (no redundant distro icon, zero resize reflow, <1ms)
 format = '''
-[ 󰣇 ](bg:green fg:base bold)$username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status$time
+$username$hostname$directory$git_branch$git_status$python$jobs$cmd_duration$status
 $character'''
 
 [username]
@@ -23,7 +23,7 @@ format = "[󰣀 $hostname ]($style)"
 style = "bg:surface1 fg:text bold"
 read_only = " 󰌾"
 read_only_style = "bg:surface1 fg:red bold"
-format = "[  ](bg:surface1 fg:blue)[$path]($style)[$read_only]($read_only_style)[ ](bg:surface1)"
+format = "[  ](bg:green fg:base bold)[ $path]($style)[$read_only]($read_only_style)[ ](bg:surface1)"
 truncation_length = 3
 truncation_symbol = "…/"
 truncate_to_repo = false
@@ -61,15 +61,9 @@ disabled = false
 style = "bg:red fg:base bold"
 format = " [ ✘ $status ]($style)"
 
-[time]
-disabled = false
-time_format = "%R"
-style = "fg:subtext0"
-format = "  [$time]($style)"
-
-# Color-and-shape-adaptive prompt centered under 󰣇 (unmistakable across all Monet palettes)
+# Lambda prompt aligned directly under the folder badge (col 1); flips both shape + color on error
 [character]
-success_symbol = "[ 󱐋](bold green)"
+success_symbol = "[ λ](bold green)"
 error_symbol = "[ ✘](bold red)"
 vimcmd_symbol = "[ ❮](bold cyan)"
 
@@ -79,40 +73,40 @@ vimcmd_symbol = "[ ❮](bold cyan)"
 
 [palettes.noctalia]
 # Standard colors
-blue      = "#dec38c"
+blue      = "#c5c3ea"
 red       = "#ffb4ab"
-green     = "#fbb88f"
-yellow    = "#e4bdc4"
-cyan      = "#d3c1d8"
-magenta   = "#ecb7dc"
-white     = "#d8c2be"
-black     = "#534341"
+green     = "#8ad0ee"
+yellow    = "#b4cad5"
+cyan      = "#b2ccc3"
+magenta   = "#9dcbfc"
+white     = "#c0c8cd"
+black     = "#40484c"
 
 # Extended palette (Catppuccin-compatible names)
-rosewater = "#f5cce5"
+rosewater = "#c4d9f4"
 flamingo  = "#ffcbc5"
-pink      = "#edccff"
-mauve     = "#ecb7dc"
+pink      = "#a8e2e5"
+mauve     = "#9dcbfc"
 maroon    = "#ffcbc5"
-peach     = "#f5cce5"
-teal      = "#d3c1d8"
-sky       = "#cdd7f7"
-sapphire  = "#ddda8d"
-lavender  = "#edccff"
+peach     = "#c4d9f4"
+teal      = "#b2ccc3"
+sky       = "#c0dfc3"
+sapphire  = "#d5d3ff"
+lavender  = "#a8e2e5"
 
 # Text shades
-text      = "#f1dedc"
-subtext1  = "#d8c2be"
-subtext0  = "#a08c89"
+text      = "#dee3e6"
+subtext1  = "#c0c8cd"
+subtext0  = "#8a9296"
 
 # Surface shades
-overlay2  = "#a08c89"
-overlay1  = "#a08c89"
-overlay0  = "#534341"
-surface2  = "#534341"
-surface1  = "#534341"
-surface0  = "#1a1110"
-base      = "#1a1110"
-mantle    = "#1a1110"
-crust     = "#1a1110"
+overlay2  = "#8a9296"
+overlay1  = "#8a9296"
+overlay0  = "#40484c"
+surface2  = "#40484c"
+surface1  = "#40484c"
+surface0  = "#0f1417"
+base      = "#0f1417"
+mantle    = "#0f1417"
+crust     = "#0f1417"
 # <<< NOCTALIA STARSHIP PALETTE <<<
