@@ -143,7 +143,6 @@ sensitivity = 0.0
 "Mod+E" = { action = "spawn luciole", repeat = false }
 "Mod+B" = { action = "spawn thorium-browser", repeat = false }
 "Mod+Return" = { action = "spawn alacritty", repeat = false }
-"Mod+T" = { action = "spawn alacritty", repeat = false }
 "Ctrl+Alt+T" = { action = "spawn alacritty", repeat = false }
 "Ctrl+Shift+Escape" = { action = "spawn alacritty -e btop", repeat = false }
 
@@ -153,6 +152,8 @@ sensitivity = 0.0
 "Mod+Up" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+Down" = { action = "window-minimize", repeat = false }
 "Mod+Shift+Down" = { action = "window-restore-minimized", repeat = false }
+"Mod+Alt+Down" = { action = "window-clear-region", repeat = false }
+"Mod+BackSpace" = { action = "window-center", repeat = false }
 "Mod+Shift+Left" = { action = "window-move-to-output-left", repeat = false }
 "Mod+Shift+Right" = { action = "window-move-to-output-right", repeat = false }
 "Mod+D" = { action = "workspace-toggle-show-desktop", repeat = false }
@@ -160,29 +161,28 @@ sensitivity = 0.0
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+Q" = { action = "window-close", repeat = false }
 "Alt+F4" = { action = "window-close", repeat = false }
-"Mod+R" = { action = "spawn sh -c 'umbriel msg config-reload && noctalia msg config-reload'", repeat = false }
+"Mod+Shift+Q" = { action = "window-kill", repeat = false }
+"Mod+Shift+R" = { action = "spawn sh -c 'umbriel msg config-reload && noctalia msg config-reload'", repeat = false }
 "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
 "Mod+Slash" = { action = "cheatsheet-toggle", repeat = false }
 
-# Dynamic Workspaces (stay on Workspace 1 for classic single-desktop feel, or jump to 2..9 anytime)
+# Scratchpad (summon/hide a utility window over any workspace)
+"Mod+Grave" = { action = "scratchpad-toggle", repeat = false }
+"Mod+Shift+Space" = { action = "window-toggle-scratchpad", repeat = false }
+
+# Dynamic Workspaces (stay on Workspace 1 for classic single-desktop feel, or jump to 2..5 anytime)
+"Mod+Ctrl+Left" = { action = "workspace-previous", repeat = false }
+"Mod+Ctrl+Right" = { action = "workspace-next", repeat = false }
 "Mod+1" = "workspace-switch 1"
 "Mod+2" = "workspace-switch 2"
 "Mod+3" = "workspace-switch 3"
 "Mod+4" = "workspace-switch 4"
 "Mod+5" = "workspace-switch 5"
-"Mod+6" = "workspace-switch 6"
-"Mod+7" = "workspace-switch 7"
-"Mod+8" = "workspace-switch 8"
-"Mod+9" = "workspace-switch 9"
 "Mod+Shift+1" = "window-move-to-workspace 1"
 "Mod+Shift+2" = "window-move-to-workspace 2"
 "Mod+Shift+3" = "window-move-to-workspace 3"
 "Mod+Shift+4" = "window-move-to-workspace 4"
 "Mod+Shift+5" = "window-move-to-workspace 5"
-"Mod+Shift+6" = "window-move-to-workspace 6"
-"Mod+Shift+7" = "window-move-to-workspace 7"
-"Mod+Shift+8" = "window-move-to-workspace 8"
-"Mod+Shift+9" = "window-move-to-workspace 9"
 
 # Noctalia Session, Panels & Utilities
 "Mod+L" = { action = "spawn noctalia msg session lock", repeat = false }
