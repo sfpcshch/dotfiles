@@ -98,7 +98,7 @@ source = "wallpaper"
     [theme.templates.user.labwc-themerc]
     input_path = "~/.config/noctalia/templates/labwc-themerc.conf"
     output_path = "~/.config/labwc/themerc-override"
-    post_hook = "bash -c '\"$HOME/.local/bin/labwc-sync-buttons.sh\" && labwc --reconfigure'"
+    post_hook = "bash -c 'pgrep -x labwc >/dev/null 2>&1 && \"$HOME/.local/bin/labwc-sync-buttons.sh\" && labwc --reconfigure || true'"
 
     [theme.templates.user.umbriel-theme]
     input_path = "~/.config/noctalia/templates/umbriel-noctalia.toml"

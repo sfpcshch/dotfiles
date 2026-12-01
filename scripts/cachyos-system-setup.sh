@@ -310,6 +310,24 @@ PY
     fi
 fi
 
+# Persist TCP BBR + FQ + automatic Path MTU discovery (prevents stalls on campus/VPN networks with MTU < 1500)
+echo "==> Ensuring /etc/sysctl.d/99-bbr.conf (BBR + FQ + tcp_mtu_probing=1)..."
+cat <<'EOF' > /etc/sysctl.d/99-bbr.conf
+net.core.default_qdisc=fq
+net.ipv4.tcp_congestion_control=bbr
+net.ipv4.tcp_mtu_probing=1
+EOF
+sysctl --system >/dev/null 2>&1 || true
+
+# Hardware-gated Realtek RTL8852AE (rtw89) stability fix (disables FW LPS & PCIe ASPM stalls on HP/AMD laptops)
+if command -v lspci >/dev/null 2>&1 && lspci -nn | grep -qi '10ec:8852'; then
+    echo "==> Applying Realtek RTL8852AE (rtw89) ASPM/LPS fix in /etc/modprobe.d/rtw89.conf..."
+    cat <<'EOF' > /etc/modprobe.d/rtw89.conf
+options rtw89_core disable_ps_mode=y
+options rtw89_pci disable_aspm_l1=y disable_aspm_l1ss=y disable_clkreq=y
+EOF
+fi
+
 # ------------------------------------------------------------------------------
 # 6. Optional 10/10 polish & legacy cleanup
 # ------------------------------------------------------------------------------

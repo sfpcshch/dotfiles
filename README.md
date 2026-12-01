@@ -1,73 +1,86 @@
 # CachyOS Linux Dotfiles
 
-A Wayland desktop configuration featuring **Labwc**, **Noctalia Shell**
+A sharp-square (`0px`), minimal CachyOS Wayland desktop configuration powered by **Umbriel** (with Labwc fallback), **Noctalia Shell**, and **Luciole**.
 
 ---
 
 ## 🚀 Quick Start
 
-Run this one-liner in your terminal to clone and install:
+Run this one-liner in your terminal (`fish` / POSIX shell compatible) to clone and install:
 
-```bash
+```fish
 git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles && ./install.sh
 ```
 
 ### Installation Options
 
 * **Deploy configurations only (skip package manager checks):**
-  ```bash
+  ```fish
   ./install.sh --no-pkg
   ```
 
 * **Save running system configs back into the repository:**
-  ```bash
+  ```fish
   ./install.sh --save
   ```
 
-* **Apply root-level CachyOS system hardening (Noctalia Greeter, `systemd-oomd`, `cachyos-recovery`, Thorium policy sync, MangoWM cleanup):**
-  ```bash
+* **Apply root-level CachyOS system hardening (Noctalia Greeter, NVIDIA sleep hooks, `systemd-oomd`, `cachyos-recovery`, Thorium policy sync, TCP BBR + `tcp_mtu_probing`, Realtek `rtw89` Wi-Fi stability fix, UFW IGMP log filter):**
+  ```fish
   sudo bash scripts/cachyos-system-setup.sh
   ```
 
 ---
 
-## ⌨️ Keybindings
+## ⌨️ Keybindings (Umbriel)
 
-### 1. Window Management & Multitasking
+Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg cheatsheet-toggle`).
+
+### 1. Layouts, Windows & Multitasking
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Win` / `Win + Space` | Toggle Start Menu & App Launcher |
-| `Win + Tab` / `Alt + Tab` | Switch windows with thumbnail preview |
-| `Shift + Alt + Tab` | Switch to previous window |
-| `Win + Q` / `Alt + F4` | Close active window |
-| `Win + F` | Toggle true fullscreen |
-| `Win + P` | Pin active window (Toggle Always On Top) |
-| `Win + D` | Minimize all windows / Show Desktop |
-| `Win + Arrows` | Snap window to half or 4 corners (native Labwc) |
-| `Win + Shift + Left / Right` | Move active window to other display / monitor |
+| `Win` / `Win + Space` | Toggle Noctalia App Launcher |
+| `Win + \` / `Win + Shift + \` | Toggle workspace layout (`stacking ↔ scrolling` / `dwindle ↔ master`) |
+| `Win + Tab` / `Alt + Tab` | Workspace Overview / Noctalia Window Switcher |
+| `Win + Arrows` | Focus window in direction (`left/right/up/down`) |
+| `Win + Shift + Arrows` | Move window/column (`left/right/up/down`) |
+| `Win + Ctrl + Shift + Left/Right` | Move active window to adjacent monitor |
+| `Win + Wheel` / `Win + Middle Click` | Scroll horizontal strip / pan `scrolling` layout by mouse |
+| `Win + M` / `Win + Shift + M` | Toggle column maximize / maximize to screen edges (0px border) |
+| `Win + F` / `Win + T` / `Win + P` | Toggle fullscreen / floating / always-on-top pin |
+| `Win + H` / `Win + Shift + H` | Minimize window / restore last minimized window |
+| `Win + R` / `Win + -` / `Win + =` | Cycle width presets (`1/3`, `1/2`, `2/3`) / adjust extent (`±5%`) |
+| `Win + [` / `Win + ]` | Consume or expel window across columns |
+| `Win + G` / `Win + Alt + Left/Right` | Toggle tabbed column group / switch tabs |
+| `Win + J` | Toggle split direction (`dwindle`) |
+| `Win + BackSpace` / `Win + Shift + BackSpace` | Center column / center floating window |
+| `Win + D` | Toggle Show Desktop (minimize/restore floating windows) |
+| `Win + Q` / `Alt + F4` / `Win + Shift + Q` | Close window / force kill hung client |
+| `Win + ~` / `Win + Shift + Space` | Toggle Scratchpad / move window to or from Scratchpad |
+| `Win + 1..5` / `Win + Shift + 1..5` | Switch workspace (`1..5`, back-and-forth) / move window |
+| `Win + 0` / `Win + Ctrl + Left/Right/Wheel` | Jump to previous workspace / cycle adjacent workspace |
 
 ### 2. Applications & Tools
 
 | Shortcut | Action |
 | :--- | :--- |
 | `Win + B` | Launch Web Browser (Thorium) |
-| `Win + E` | Open File Manager (Dolphin) |
-| `Win + Enter` / `Win + T` / `Ctrl + Alt + T` | Open Terminal (Alacritty) |
+| `Win + E` | Open File Manager (Luciole) |
+| `Win + Enter` / `Ctrl + Alt + T` | Open Terminal (Alacritty) |
 | `Win + .` (Period) | Emoji Picker |
 | `Ctrl + Shift + Esc` | Open Process Manager (btop) |
-| `Win + Shift + S` / `Print` | Interactive region screenshot (Snipping Tool) |
-| `Shift + Print` | Fullscreen screenshot |
+| `Win + Shift + S` / `Print` | Interactive region screenshot |
+| `Win + Shift + A` / `Shift + Print` | Screenshot annotation / Fullscreen screenshot |
 
 ### 3. System & Shell (Noctalia)
 
 | Shortcut | Action |
 | :--- | :--- |
 | `Win + S` | Quick Audio & Sound Output switcher |
-| `Win + R` | Reload Compositor & Desktop Shell live |
+| `Win + Shift + R` | Reload Umbriel & Noctalia Shell live |
 | `Win + C` | Toggle Caffeine (Keep screen awake) |
 | `Win + I` | Toggle System Settings & Theme configuration |
-| `Win + A` | Quick Settings & Control Center (Wi-Fi, Bluetooth) |
+| `Win + A` | Quick Settings & Control Center |
 | `Win + N` | Notification Center |
 | `Win + Shift + N` | Wi-Fi Captive Portal Login |
 | `Win + V` | Clipboard History Manager |
@@ -75,6 +88,7 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
 | `Win + X` | Power & Session Menu (Shutdown, Reboot, Logout) |
 | `Win + W` / `Win + Shift + W` | Next / Previous Wallpaper (Wallhaven automated cycling) |
 | `Win + Ctrl + W` | Open current wallpaper source on Wallhaven |
+| `Win + /` | Toggle live Keybind Cheatsheet |
 
 ### 4. Function & Media Keys
 
@@ -89,9 +103,12 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
 
 ## 🛠️ Management & Handy Commands
 
-```bash
-# Reload Labwc compositor configuration live:
-labwc --reconfigure
+```fish
+# Validate Umbriel configuration:
+umbriel config validate
+
+# Toggle the live keybind cheatsheet:
+umbriel msg cheatsheet-toggle
 
 # Toggle Dark / Light theme mode:
 noctalia msg theme-mode-toggle
@@ -99,7 +116,6 @@ noctalia msg theme-mode-toggle
 # Cycle to the next wallpaper:
 wallpaper-cycle.sh next
 
-# Open settings:
+# Open Noctalia settings:
 noctalia msg settings-toggle
 ```
-

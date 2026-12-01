@@ -48,6 +48,9 @@ center_on_overview_select = true
 [layout.tabs]
 middle_click_closes = true
 
+[workspaces]
+back_and_forth = true
+
 # ==============================================================================
 # Appearance — Sharp 0px Corners, Slim Titlebar, Native GPU Square Controls & Blur
 # ==============================================================================
@@ -90,6 +93,11 @@ button_glyph = "hover"
 button_glyph_size = 6
 button_glyph_stroke = 1.4
 button_background = true
+
+[appearance.tab_bar]
+height = 22
+gap = 0
+hide_when_single = true
 
 # ==============================================================================
 # Animations & Hot Corners

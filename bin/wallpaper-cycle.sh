@@ -126,7 +126,7 @@ fi
 flock -u 201 2>/dev/null
 exec 201>&-
 
-# Apply wallpaper (Noctalia natively generates templates and triggers labwc reconfigure with 0 overhead)
+# Apply wallpaper (Noctalia natively generates templates and reloads active compositor with 0 overhead)
 if [ -n "$TARGET_WALLPAPER" ]; then
     noctalia msg wallpaper-set "$TARGET_WALLPAPER" >/dev/null 2>&1
 fi
