@@ -162,6 +162,7 @@ sensitivity = 0.0
 "Alt+F4" = { action = "window-close", repeat = false }
 "Mod+R" = { action = "spawn sh -c 'umbriel msg config-reload && noctalia msg config-reload'", repeat = false }
 "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+"Mod+Slash" = { action = "cheatsheet-toggle", repeat = false }
 
 # Dynamic Workspaces (stay on Workspace 1 for classic single-desktop feel, or jump to 2..9 anytime)
 "Mod+1" = "workspace-switch 1"
