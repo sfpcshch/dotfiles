@@ -22,7 +22,6 @@ focus_on_activate = true
 [environment]
 GDK_BACKEND = "wayland,x11,*"
 _JAVA_AWT_WM_NONREPARENTING = "1"
-BROWSER = "thorium-browser"
 ELECTRON_OZONE_PLATFORM_HINT = "auto"
 
 # ==============================================================================

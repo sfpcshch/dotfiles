@@ -51,12 +51,14 @@ if status is-interactive
 
     # Lightweight Docker / CVAT lab helpers (on-demand instead of keeping 18 containers idle)
     if type -q docker
-        function cvat-up --description "Start CVAT labeling stack"
-            docker compose -f "$HOME/cvat/docker-compose.yml" up -d
-        end
+        if test -f "$HOME/cvat/docker-compose.yml"
+            function cvat-up --description "Start CVAT labeling stack"
+                docker compose -f "$HOME/cvat/docker-compose.yml" up -d
+            end
 
-        function cvat-down --description "Stop CVAT labeling stack"
-            docker compose -f "$HOME/cvat/docker-compose.yml" stop
+            function cvat-down --description "Stop CVAT labeling stack"
+                docker compose -f "$HOME/cvat/docker-compose.yml" stop
+            end
         end
 
         function docker-stop-all --description "Stop all running Docker containers"

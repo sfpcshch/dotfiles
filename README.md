@@ -56,6 +56,7 @@ Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg
 | `Win + BackSpace` / `Win + Shift + BackSpace` | Center column / center floating window |
 | `Win + D` | Toggle Show Desktop (minimize/restore floating windows) |
 | `Win + Q` / `Alt + F4` / `Win + Shift + Q` | Close window / force kill hung client |
+| `Win + Shift + Esc` | Toggle shortcut inhibitor (pass keys to VMs/remote desktop) |
 | `Win + ~` / `Win + Shift + Space` | Toggle Scratchpad / move window to or from Scratchpad |
 | `Win + 1..5` / `Win + Shift + 1..5` | Switch workspace (`1..5`, back-and-forth) / move window |
 | `Win + 0` / `Win + Ctrl + Left/Right/Wheel` | Jump to previous workspace / cycle adjacent workspace |
@@ -80,6 +81,7 @@ Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg
 | `Win + Shift + R` | Reload Umbriel & Noctalia Shell live |
 | `Win + C` | Toggle Caffeine (Keep screen awake) |
 | `Win + I` | Toggle System Settings & Theme configuration |
+| `Win + Shift + P` | Cycle power profiles (`performance` / `balanced` / `power-saver`) |
 | `Win + A` | Quick Settings & Control Center |
 | `Win + N` | Notification Center |
 | `Win + V` | Clipboard History Manager |
