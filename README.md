@@ -1,6 +1,6 @@
 # CachyOS Linux Dotfiles
 
-A sharp-square (`0px`), minimal CachyOS Wayland desktop configuration powered by **Umbriel** (with Labwc fallback), **Noctalia Shell**, and **Luciole**.
+A sharp-square (`0px`), minimal CachyOS Wayland desktop configuration powered by **Umbriel**, **Noctalia Shell**, and **Luciole**.
 
 ---
 
@@ -24,7 +24,7 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --save
   ```
 
-* **Apply root-level CachyOS system hardening (Noctalia Greeter, NVIDIA sleep hooks, `systemd-oomd`, `cachyos-recovery`, Thorium policy sync, TCP BBR + `tcp_mtu_probing`, Realtek `rtw89` Wi-Fi stability fix, UFW IGMP log filter):**
+* **Apply root-level CachyOS system hardening (Noctalia Greeter, NVIDIA sleep hooks, `systemd-oomd`, `cachyos-recovery`, TCP BBR + `tcp_mtu_probing`, Realtek `rtw89` Wi-Fi stability fix, UFW IGMP log filter):**
   ```fish
   sudo bash scripts/cachyos-system-setup.sh
   ```

@@ -7,32 +7,39 @@ set -euo pipefail
 ENV_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/noctalia/papirus-noctalia.env"
 [ -f "$ENV_FILE" ] || exit 0
 
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-: "${PRIMARY:?missing PRIMARY}"
-: "${BACK:?missing BACK}"
-: "${GLYPH:?missing GLYPH}"
-
 ICON_SRC="/usr/share/icons/Papirus-Dark/48x48/places"
 ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/Papirus-Noctalia"
 PLACES_DIR="$ICON_DIR/scalable/places"
 
 [ -d "$ICON_SRC" ] || exit 0
 
-export ICON_SRC ICON_DIR PLACES_DIR PRIMARY BACK GLYPH
+export ENV_FILE ICON_SRC ICON_DIR PLACES_DIR
 
 python3 - <<'PY'
 import os
 import re
+import sys
 from pathlib import Path
 
+env_file = Path(os.environ["ENV_FILE"])
 icon_src = Path(os.environ["ICON_SRC"])
 icon_dir = Path(os.environ["ICON_DIR"])
 places_dir = Path(os.environ["PLACES_DIR"])
 
-primary = os.environ["PRIMARY"].lower()
-back = os.environ["BACK"].lower()
-glyph = os.environ["GLYPH"].lower()
+env_vals = {}
+for line in env_file.read_text(encoding="utf-8").splitlines():
+    m = re.match(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|(\S+))\s*$', line)
+    if m:
+        env_vals[m.group(1)] = next(g for g in m.groups()[1:] if g is not None)
+
+for key in ("PRIMARY", "BACK", "GLYPH"):
+    val = env_vals.get(key, "")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?", val):
+        sys.exit(f"missing or invalid {key} in {env_file}")
+
+primary = env_vals["PRIMARY"][:7].lower()
+back = env_vals["BACK"][:7].lower()
+glyph = env_vals["GLYPH"][:7].lower()
 
 places_dir.mkdir(parents=True, exist_ok=True)
 index_theme = icon_dir / "index.theme"

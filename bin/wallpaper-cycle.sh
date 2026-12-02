@@ -104,8 +104,8 @@ elif [ "$ACTION" = "next" ]; then
             NEED_REFILL=true
         else
             # Pool temporarily empty -> Notify and download single image synchronously
-            notify-send -a "Noctalia" -i preferences-desktop-wallpaper "Wallhaven" "Đang tải hình nền mới..." -t 2500 2>/dev/null || true
-            dest=$(~/.local/bin/wallpaper-auto.sh --download-one 201>&-)
+            notify-send -a "Noctalia" -i preferences-desktop-wallpaper "Wallhaven" "Downloading new wallpaper..." -t 2500 2>/dev/null || true
+            dest=$("$(dirname "$0")/wallpaper-auto.sh" --download-one 201>&-)
             if [ -n "$dest" ] && [ -f "$dest" ]; then
                 echo "$dest" >> "$HISTORY_FILE"
                 NEW_POS=$(( TOTAL + 1 ))
@@ -133,7 +133,7 @@ fi
 
 # Automatically refill pool in background
 if [ "$NEED_REFILL" = true ]; then
-    ~/.local/bin/wallpaper-auto.sh --refill >/dev/null 2>&1 &
+    "$(dirname "$0")/wallpaper-auto.sh" --refill >/dev/null 2>&1 &
 fi
 
 exit 0

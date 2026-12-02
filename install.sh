@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Dotfiles Installer & Configuration Sync
-# Umbriel (+ Labwc fallback) + Noctalia Shell + Windows-style Desktop (Arch / CachyOS)
+# Umbriel + Noctalia Shell + Windows-style Desktop (Arch / CachyOS)
 # ==============================================================================
 
-set -e
+set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
@@ -67,18 +67,6 @@ print_banner
 if [ "$SAVE_MODE" = true ]; then
     echo -e "${BLUE}==>${NC} Saving active configurations into dotfiles repository..."
 
-    # Labwc (skip themerc-override & noctalia.conf as they are auto-generated from wallpaper)
-    if [ -d "$HOME/.config/labwc" ]; then
-        mkdir -p "$DOTFILES_DIR/config/labwc"
-        for f in "$HOME/.config/labwc/"*; do
-            [ -f "$f" ] || continue
-            case "$(basename "$f")" in
-                themerc-override|noctalia.conf) continue ;;
-            esac
-            cp -a "$f" "$DOTFILES_DIR/config/labwc/"
-        done
-    fi
-
     # Noctalia (config.toml, user theme templates)
     if [ -d "$HOME/.config/noctalia" ]; then
         mkdir -p "$DOTFILES_DIR/config/noctalia"
@@ -134,7 +122,7 @@ if [ "$SAVE_MODE" = true ]; then
         for p in "$HOME/.config/xdg-desktop-portal/"*; do
             [ -f "$p" ] || continue
             case "$(basename "$p")" in
-                portals.conf|labwc-portals.conf|umbriel-portals.conf)
+                portals.conf|umbriel-portals.conf)
                     cp -a "$p" "$DOTFILES_DIR/config/xdg-desktop-portal/"
                     ;;
             esac
@@ -161,7 +149,8 @@ if [ "$SAVE_MODE" = true ]; then
     # Qt6ct, Btop, Micro settings
     if [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]; then
         mkdir -p "$DOTFILES_DIR/config/qt6ct"
-        cp -a "$HOME/.config/qt6ct/qt6ct.conf" "$DOTFILES_DIR/config/qt6ct/"
+        cp -a "$HOME/.config/qt6ct/qt6ct.conf" "$DOTFILES_DIR/config/qt6ct/qt6ct.conf"
+        sed -i "s|^color_scheme_path=${HOME}/|color_scheme_path=__HOME__/|" "$DOTFILES_DIR/config/qt6ct/qt6ct.conf"
     fi
     if [ -f "$HOME/.config/btop/btop.conf" ]; then
         mkdir -p "$DOTFILES_DIR/config/btop"
@@ -226,7 +215,7 @@ if [ "$SAVE_MODE" = true ]; then
         cp -a "$HOME/.profile" "$DOTFILES_DIR/profile"
     fi
 
-    # Applications (.desktop files) - Whitelist to prevent directory pollution
+    # Applications & Autostart (.desktop files) - Whitelist to prevent directory pollution
     if [ -d "$DOTFILES_DIR/applications" ] && [ -d "$HOME/.local/share/applications" ]; then
         for app in "$DOTFILES_DIR/applications/"*.desktop; do
             [ -f "$app" ] || continue
@@ -234,11 +223,12 @@ if [ "$SAVE_MODE" = true ]; then
             [ -f "$HOME/.local/share/applications/$base" ] && cp -a "$HOME/.local/share/applications/$base" "$DOTFILES_DIR/applications/"
         done
     fi
-
-    # Openbox-3 Noctalia Window Theme
-    if [ -d "$HOME/.local/share/themes/noctalia" ]; then
-        mkdir -p "$DOTFILES_DIR/themes/noctalia"
-        cp -a "$HOME/.local/share/themes/noctalia/"* "$DOTFILES_DIR/themes/noctalia/" 2>/dev/null || true
+    if [ -d "$DOTFILES_DIR/config/autostart" ] && [ -d "$HOME/.config/autostart" ]; then
+        for app in "$DOTFILES_DIR/config/autostart/"*.desktop; do
+            [ -f "$app" ] || continue
+            base="$(basename "$app")"
+            [ -f "$HOME/.config/autostart/$base" ] && cp -a "$HOME/.config/autostart/$base" "$DOTFILES_DIR/config/autostart/"
+        done
     fi
 
     echo -e "${GREEN}✓ Dotfiles repository successfully updated!${NC}"
@@ -321,7 +311,7 @@ backup_if_exists() {
 }
 
 backup_if_exists "$HOME/.config/alacritty"
-backup_if_exists "$HOME/.config/labwc"
+backup_if_exists "$HOME/.config/autostart"
 backup_if_exists "$HOME/.config/noctalia"
 backup_if_exists "$HOME/.config/gtk-3.0"
 backup_if_exists "$HOME/.config/gtk-4.0"
@@ -340,14 +330,14 @@ backup_if_exists "$HOME/.config/umbriel/config.toml"
 backup_if_exists "$HOME/.config/superfile"
 backup_if_exists "$HOME/.config/fontconfig"
 backup_if_exists "$HOME/.icons/default"
-backup_if_exists "$HOME/.local/share/themes/noctalia"
 backup_if_exists "$HOME/.profile"
 
 # 4. Deploy Directories & Configurations
 echo -e "${BLUE}==>${NC} Deploying configuration files..."
 
 mkdir -p "$HOME/.config/alacritty"
-mkdir -p "$HOME/.config/labwc"
+mkdir -p "$HOME/.config/autostart"
+mkdir -p "$HOME/.config/fcitx5"
 mkdir -p "$HOME/.config/noctalia"
 mkdir -p "$HOME/.config/gtk-3.0"
 mkdir -p "$HOME/.config/gtk-4.0"
@@ -365,7 +355,6 @@ mkdir -p "$HOME/.config/superfile/theme"
 mkdir -p "$HOME/.config/fontconfig/conf.d"
 mkdir -p "$HOME/.icons/default"
 mkdir -p "$HOME/.local/bin"
-mkdir -p "$HOME/.local/share/themes"
 mkdir -p "$HOME/.local/share/applications"
 
 # Copy configs
@@ -376,8 +365,8 @@ if [ -d "$DOTFILES_DIR/config/alacritty" ]; then
         cp -a "$f" "$HOME/.config/alacritty/"
     done
 fi
-cp -a "$DOTFILES_DIR/config/labwc/"* "$HOME/.config/labwc/"
 cp -a "$DOTFILES_DIR/config/noctalia/"* "$HOME/.config/noctalia/"
+[ -d "$DOTFILES_DIR/config/autostart" ] && cp -a "$DOTFILES_DIR/config/autostart/"* "$HOME/.config/autostart/" 2>/dev/null || true
 for g in gtk-3.0 gtk-4.0; do
     if [ -d "$DOTFILES_DIR/config/$g" ]; then
         mkdir -p "$HOME/.config/$g"
@@ -390,7 +379,10 @@ cp -a "$DOTFILES_DIR/config/xdg-desktop-portal/"* "$HOME/.config/xdg-desktop-por
 [ -d "$DOTFILES_DIR/config/fastfetch" ] && cp -a "$DOTFILES_DIR/config/fastfetch/"* "$HOME/.config/fastfetch/" 2>/dev/null || true
 [ -f "$DOTFILES_DIR/config/starship.toml" ] && cp -a "$DOTFILES_DIR/config/starship.toml" "$HOME/.config/starship.toml"
 [ -f "$DOTFILES_DIR/config/fish/config.fish" ] && cp -a "$DOTFILES_DIR/config/fish/config.fish" "$HOME/.config/fish/config.fish"
-[ -f "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" ] && cp -a "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"
+[ -f "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" ] && {
+    cp -a "$DOTFILES_DIR/config/qt6ct/qt6ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"
+    sed -i "s|__HOME__|${HOME}|g" "$HOME/.config/qt6ct/qt6ct.conf"
+}
 [ -f "$DOTFILES_DIR/config/btop/btop.conf" ] && cp -a "$DOTFILES_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
 [ -f "$DOTFILES_DIR/config/micro/settings.json" ] && cp -a "$DOTFILES_DIR/config/micro/settings.json" "$HOME/.config/micro/settings.json"
 [ -f "$DOTFILES_DIR/config/paru/paru.conf" ] && cp -a "$DOTFILES_DIR/config/paru/paru.conf" "$HOME/.config/paru/paru.conf"
@@ -400,7 +392,6 @@ cp -a "$DOTFILES_DIR/config/xdg-desktop-portal/"* "$HOME/.config/xdg-desktop-por
 [ -f "$DOTFILES_DIR/config/superfile/hotkeys.toml" ] && cp -a "$DOTFILES_DIR/config/superfile/hotkeys.toml" "$HOME/.config/superfile/hotkeys.toml"
 [ -d "$DOTFILES_DIR/config/fontconfig/conf.d" ] && cp -a "$DOTFILES_DIR/config/fontconfig/conf.d/"* "$HOME/.config/fontconfig/conf.d/" 2>/dev/null || true
 [ -f "$DOTFILES_DIR/icons/default/index.theme" ] && cp -a "$DOTFILES_DIR/icons/default/index.theme" "$HOME/.icons/default/index.theme"
-cp -a "$DOTFILES_DIR/themes/noctalia" "$HOME/.local/share/themes/"
 cp -a "$DOTFILES_DIR/bin/"* "$HOME/.local/bin/"
 cp -a "$DOTFILES_DIR/applications/"* "$HOME/.local/share/applications/" 2>/dev/null || true
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
@@ -412,7 +403,6 @@ fi
 
 # Ensure executable permissions
 chmod +x "$HOME/.local/bin/"*.sh "$HOME/.local/bin/xdg-terminal-exec" 2>/dev/null || true
-chmod +x "$HOME/.config/labwc/autostart" 2>/dev/null || true
 
 # 5. Ensure ~/.local/bin is in PATH (Idempotent)
 if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
@@ -422,9 +412,9 @@ if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
     [ -f "$HOME/.config/fish/config.fish" ] && ! grep -q '\.local/bin' "$HOME/.config/fish/config.fish" 2>/dev/null && echo 'fish_add_path -a $HOME/.local/bin' >> "$HOME/.config/fish/config.fish"
 fi
 
-# Rebuild fontconfig cache and apply GTK / icon / cursor / font dconf defaults
+# Update fontconfig cache and apply GTK / icon / cursor / font dconf defaults
 if command -v fc-cache >/dev/null 2>&1; then
-    fc-cache -f >/dev/null 2>&1 || true
+    fc-cache >/dev/null 2>&1 || true
 fi
 
 if command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
@@ -452,9 +442,6 @@ fi
 if [ -n "${UMBRIEL_SOCKET:-}" ] && command -v umbriel >/dev/null 2>&1; then
     umbriel msg config-reload 2>/dev/null || true
     echo -e "${GREEN}✓ Umbriel configuration reloaded successfully!${NC}"
-elif [ -n "$WAYLAND_DISPLAY" ] && command -v labwc >/dev/null 2>&1; then
-    labwc --reconfigure 2>/dev/null || true
-    echo -e "${GREEN}✓ Labwc configuration reloaded successfully!${NC}"
 fi
 
 echo ""
@@ -468,7 +455,7 @@ echo -e "• Starship Monet prompt + Papirus-Noctalia icons: Ready."
 echo -e "• Automated Wallhaven wallpaper cycling (Win+W): Installed."
 echo ""
 echo -e "${YELLOW}Next step (requires sudo):${NC} Run the CachyOS system setup script to configure"
-echo -e "noctalia-greeter, systemd-oomd, cachyos-recovery, and Thorium policy sync:"
+echo -e "noctalia-greeter, systemd-oomd, cachyos-recovery, and hardware/network hardening:"
 echo -e "  ${GREEN}sudo bash \"$DOTFILES_DIR/scripts/cachyos-system-setup.sh\"${NC}"
 echo ""
 echo -e "Configuration backup saved at: ${YELLOW}$BACKUP_DIR${NC}"

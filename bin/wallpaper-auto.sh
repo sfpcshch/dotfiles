@@ -94,20 +94,26 @@ cleanup_cache() {
 
     local to_remove=$(( count - max_files ))
     local removed=0
-    local tmp_hist tmp_pos
+    local removed_files=()
+    local tmp_hist tmp_pat tmp_pos
 
     while IFS= read -r old_file; do
         [ "$removed" -ge "$to_remove" ] && break
         [ -z "$old_file" ] && continue
         [ "$old_file" = "$current_img" ] && continue
         rm -f "$old_file"
-        if [ -f "$history_file" ]; then
-            tmp_hist=$(mktemp "${history_file}.tmp.XXXXXX")
-            grep -vxF "$old_file" "$history_file" > "$tmp_hist" || true
-            mv -f "$tmp_hist" "$history_file"
-        fi
+        removed_files+=("$old_file")
         removed=$(( removed + 1 ))
-    done < <(find "$CACHE_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" \) -printf "%T@ %p\n" 2>/dev/null | sort -n | cut -d' ' -f2- | head -n "$to_remove")
+    done < <(find "$CACHE_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" \) -printf "%T@ %p\n" 2>/dev/null | sort -n | cut -d' ' -f2-)
+
+    if [ ${#removed_files[@]} -gt 0 ] && [ -f "$history_file" ]; then
+        tmp_pat=$(mktemp "${history_file}.pat.XXXXXX")
+        tmp_hist=$(mktemp "${history_file}.tmp.XXXXXX")
+        printf '%s\n' "${removed_files[@]}" > "$tmp_pat"
+        grep -vxFf "$tmp_pat" "$history_file" > "$tmp_hist" || true
+        mv -f "$tmp_hist" "$history_file"
+        rm -f "$tmp_pat"
+    fi
 
     # Update history.pos atomically for current image position
     if [ -f "$history_file" ] && [ -n "$current_img" ]; then
@@ -150,13 +156,13 @@ refill_pool() {
 }
 
 # 1. Download a single wallpaper directly into CACHE_DIR
-if [ "$1" = "--download-one" ]; then
+if [ "${1:-}" = "--download-one" ]; then
     download_single_to "$CACHE_DIR"
     exit 0
 fi
 
 # 2. Refill the prefetch queue (POOL)
-if [ "$1" = "--refill" ]; then
+if [ "${1:-}" = "--refill" ]; then
     refill_pool
     exit 0
 fi

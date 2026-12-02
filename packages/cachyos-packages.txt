@@ -1,7 +1,6 @@
 # Core Compositor & Desktop Shell
 umbriel
 xdg-desktop-portal-umbriel
-labwc
 noctalia
 noctalia-greeter
 greetd
@@ -28,7 +27,6 @@ breeze-cursors
 qt6ct
 cachyos-recovery
 xdg-desktop-portal-gtk
-xdg-desktop-portal-wlr
 gnome-keyring
 
 # Vietnamese Input Method (Fcitx5)
@@ -50,7 +48,6 @@ noto-fonts-emoji
 
 # Wayland Utilities, Networking & Media
 iwd
-wtype
 wl-clipboard
 xorg-xwayland
 grim

@@ -267,10 +267,10 @@ blur_optimized = true
 
 # Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps
 [[window_rule]]
-match.app_id = "^(org\\.telegram\\.desktop|[Tt]horium-browser.*|[Bb]rave-browser.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
+match.app_id = "^(org\\.telegram\\.desktop|[Tt]horium-browser.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
 title_bar = "off"
 
-# Hide borders and shadows automatically when maximized to screen edges (Win+Up)
+# Hide borders and shadows automatically when maximized to screen edges (Win+Shift+M)
 [[window_rule]]
 match.is_maximized_to_edges = true
 border_width = 0
@@ -278,12 +278,12 @@ outer_border_width = 0
 shadow = false
 
 [[window_rule]]
-match.app_id = "^dev.noctalia.Noctalia$"
+match.app_id = "^dev\\.noctalia\\.Noctalia$"
 default_floating = true
 default_floating_size_px = { width = 1020, height = 800 }
 
 [[window_rule]]
-match.app_id = "^dev.noctalia.UmbrielSharePicker$"
+match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
 default_floating = true
 default_floating_size_px = { width = 800, height = 600 }
 
@@ -296,6 +296,7 @@ default_position = { x = 20, y = 20, anchor = "bottom_right" }
 
 [[window_rule]]
 match.title = "^notificationtoasts_.+_desktop"
+default_floating = true
 default_position = { x = 0, y = 0, anchor = "bottom_right" }
 default_focused = false
 default_pinned = true

@@ -95,20 +95,10 @@ source = "wallpaper"
     builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
     community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship", "superfile" ]
 
-    [theme.templates.user.labwc-themerc]
-    input_path = "~/.config/noctalia/templates/labwc-themerc.conf"
-    output_path = "~/.config/labwc/themerc-override"
-    post_hook = "bash -c 'pgrep -x labwc >/dev/null 2>&1 && \"$HOME/.local/bin/labwc-sync-buttons.sh\" && labwc --reconfigure || true'"
-
     [theme.templates.user.umbriel-theme]
     input_path = "~/.config/noctalia/templates/umbriel-noctalia.toml"
     output_path = "~/.config/umbriel/noctalia.toml"
     post_hook = "bash -c '[ -n \"${UMBRIEL_SOCKET:-}\" ] && umbriel msg config-reload >/dev/null 2>&1 || true'"
-
-    [theme.templates.user.thorium-theme]
-    input_path = "~/.config/noctalia/templates/thorium-color.json"
-    output_path = "~/.cache/noctalia/thorium-color.json"
-    post_hook = "bash -c 'p=/etc/chromium/policies/managed/noctalia-color.json; [ -w \"$p\" ] && cp -f \"$HOME/.cache/noctalia/thorium-color.json\" \"$p\" && pgrep -x thorium >/dev/null 2>&1 && timeout --kill-after=1s 3s thorium-browser --refresh-platform-policy --no-startup-window >/dev/null 2>&1 || true'"
 
     [theme.templates.user.papirus-noctalia]
     input_path = "~/.config/noctalia/templates/papirus-noctalia.env"
@@ -162,7 +152,7 @@ type = "text"
 text = "│"
 
 [widget.show_desktop.actions]
-left = "exec toggle-desktop.sh"
+left = "exec umbriel msg workspace-toggle-show-desktop"
 
 [widget.battery]
 show_label = false

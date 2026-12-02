@@ -4,7 +4,6 @@
 # - Preserves shared desktop deps and removes cachyos-mango-noctalia + mangowm
 # - Installs and configures noctalia-greeter (greetd) + cachyos-recovery
 # - Enables systemd-oomd (CachyOS Nov 2026 default for swap/RAM protection)
-# - Provisions /etc/chromium/policies/managed/noctalia-color.json for Thorium
 # - Sets quiet Limine boot timeout and cleans resolved .pacnew/.pacsave files
 # ==============================================================================
 
@@ -18,7 +17,6 @@ TRIM_PACCACHE=false
 ENABLE_ANANICY=false
 ENABLE_BTRFS_SCRUB=false
 REMOVE_ZSH=false
-REMOVE_LABWC=false
 
 for arg in "$@"; do
     case "$arg" in
@@ -46,21 +44,18 @@ for arg in "$@"; do
         --remove-zsh)
             REMOVE_ZSH=true
             ;;
-        --remove-labwc)
-            REMOVE_LABWC=true
-            ;;
         --polish)
             REMOVE_LY=true
             DOCKER_ONDEMAND=true
             INSTALL_LAZYDOCKER=true
             ;;
         --help|-h)
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh] [--remove-labwc]"
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]"
             exit 0
             ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh] [--remove-labwc]" >&2
+            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--docker-ondemand] [--install-lazydocker] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]" >&2
             exit 1
             ;;
     esac
@@ -71,7 +66,11 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-TARGET_USER="${SUDO_USER:-tung}"
+TARGET_USER="${SUDO_USER:-$(logname 2>/dev/null || true)}"
+if [ -z "$TARGET_USER" ] || [ "$TARGET_USER" = "root" ]; then
+    echo "ERROR: Cannot determine non-root target user (run via sudo as your normal user)." >&2
+    exit 1
+fi
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6 || true)"
 if [ -z "$TARGET_HOME" ] || [ ! -d "$TARGET_HOME" ]; then
     TARGET_HOME="/home/$TARGET_USER"
@@ -94,7 +93,6 @@ SHARED_PKGS=(
     xorg-xwayland
     xdg-desktop-portal-gtk
     xdg-desktop-portal-umbriel
-    xdg-desktop-portal-wlr
 )
 
 EXPLICIT_PKGS=()
@@ -225,23 +223,7 @@ echo "==> Enabling systemd-oomd.service..."
 systemctl enable --now systemd-oomd.service
 
 # ------------------------------------------------------------------------------
-# 4. Provision Thorium managed policy file writable by TARGET_USER
-# ------------------------------------------------------------------------------
-echo "==> Provisioning /etc/chromium/policies/managed/noctalia-color.json..."
-install -d -m 755 -o root -g root /etc/chromium /etc/chromium/policies /etc/chromium/policies/managed
-POLICY_FILE="/etc/chromium/policies/managed/noctalia-color.json"
-CACHE_THEME="$TARGET_HOME/.cache/noctalia/thorium-color.json"
-
-if [ -f "$CACHE_THEME" ]; then
-    cp -f "$CACHE_THEME" "$POLICY_FILE"
-elif [ ! -f "$POLICY_FILE" ]; then
-    printf '{}\n' > "$POLICY_FILE"
-fi
-chown "$TARGET_USER:$TARGET_USER" "$POLICY_FILE"
-chmod 0644 "$POLICY_FILE"
-
-# ------------------------------------------------------------------------------
-# 5. Quiet Limine boot timeout & clean safe .pacnew/.pacsave leftovers
+# 4. Quiet Limine boot timeout & clean safe .pacnew/.pacsave leftovers
 # ------------------------------------------------------------------------------
 if [ -f /boot/limine.conf ]; then
     if [ ! -f /boot/limine.conf.bak.cachyos-setup ]; then
@@ -295,10 +277,12 @@ from pathlib import Path
 p = Path('/etc/ufw/before.rules')
 text = p.read_text()
 rule = '# silently drop router IGMP all-hosts multicast queries to prevent journal spam\n-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP\n\nCOMMIT'
-if '\nCOMMIT' in text:
-    idx = text.rfind('\nCOMMIT')
-    text = text[:idx] + '\n' + rule + text[idx + len('\nCOMMIT'):]
-    p.write_text(text)
+filter_idx = text.find('*filter')
+if filter_idx != -1:
+    commit_idx = text.find('\nCOMMIT', filter_idx)
+    if commit_idx != -1:
+        text = text[:commit_idx] + '\n' + rule + text[commit_idx + len('\nCOMMIT'):]
+        p.write_text(text)
 PY
         if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw.service; then
             ufw reload >/dev/null || true
@@ -415,17 +399,8 @@ if [ "$REMOVE_ZSH" = true ]; then
     fi
 fi
 
-if [ "$REMOVE_LABWC" = true ] && pacman -Q labwc >/dev/null 2>&1; then
-    if pacman -Q umbriel >/dev/null 2>&1 && [ -f /usr/share/wayland-sessions/umbriel.desktop ]; then
-        echo "==> Removing legacy labwc compositor..."
-        pacman -Rns --noconfirm labwc
-    else
-        echo "==> Skipping labwc removal: umbriel session not verified installed."
-    fi
-fi
-
 # ------------------------------------------------------------------------------
-# 7. Summary & remaining manual pacnew files
+# 5. Summary & remaining manual pacnew files
 # ------------------------------------------------------------------------------
 echo ""
 echo "=== Remaining .pacnew/.pacsave files in /etc (left untouched for manual review) ==="
