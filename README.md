@@ -33,35 +33,33 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
 
 ## ⌨️ Keybindings (Umbriel)
 
-Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg cheatsheet-toggle`).
+Press **`Win + /`** anytime to open Umbriel's built-in live searchable full cheatsheet (`umbriel msg cheatsheet-toggle`).
 
-### 1. Layouts, Windows & Multitasking
+### Quick Cheatsheet — Stacking & Daily Essentials
+
+#### 1. Stacking & Universal Window Management
 
 | Shortcut | Action |
 | :--- | :--- |
 | `Win` / `Win + Space` | Toggle Noctalia App Launcher |
-| `Win + \` / `Win + Shift + \` | Toggle workspace layout (`stacking ↔ scrolling` / `dwindle ↔ master`) |
-| `Win + Tab` / `Alt + Tab` | Workspace Overview / Noctalia Window Switcher |
+| `Win + Tab` / `Alt + Tab` | Workspace Overview (`1..9` quick jump) / Noctalia Window Switcher |
 | `Win + Arrows` | Focus window in direction (`left/right/up/down`) |
-| `Win + Shift + Arrows` | Move window/column (`left/right/up/down`) |
+| `Win + Shift + Arrows` | Move window to edge (`left/right/up/down`) |
+| `Win + Alt + Arrows` / `Win + Alt + BackSpace` | Snap window to half (`left/right/top/bottom`) / clear snap region |
 | `Win + Ctrl + Shift + Left/Right` | Move active window to adjacent monitor |
-| `Win + Wheel` / `Win + Middle Click` | Scroll horizontal strip / pan `scrolling` layout by mouse |
-| `Win + M` / `Win + Shift + M` | Toggle column maximize / maximize to screen edges (0px border) |
-| `Win + F` / `Win + T` / `Win + P` | Toggle fullscreen / floating / always-on-top pin |
+| `Win + M` / `Win + Shift + M` | Maximize window / maximize to screen edges (0px border) |
+| `Win + F` / `Win + P` | Toggle fullscreen / always-on-top pin |
 | `Win + H` / `Win + Shift + H` | Minimize window / restore last minimized window |
-| `Win + R` / `Win + -` / `Win + =` | Cycle width presets (`1/3`, `1/2`, `2/3`) / adjust extent (`±5%`) |
-| `Win + [` / `Win + ]` | Consume or expel window across columns |
-| `Win + G` / `Win + Alt + Left/Right` | Toggle tabbed column group / switch tabs |
-| `Win + J` | Toggle split direction (`dwindle`) |
-| `Win + BackSpace` / `Win + Shift + BackSpace` | Center column / center floating window |
+| `Win + BackSpace` | Center floating window |
 | `Win + D` | Toggle Show Desktop (minimize/restore floating windows) |
 | `Win + Q` / `Alt + F4` / `Win + Shift + Q` | Close window / force kill hung client |
 | `Win + Shift + Esc` | Toggle shortcut inhibitor (pass keys to VMs/remote desktop) |
 | `Win + ~` / `Win + Shift + Space` | Toggle Scratchpad / move window to or from Scratchpad |
 | `Win + 1..5` / `Win + Shift + 1..5` | Switch workspace (`1..5`, back-and-forth) / move window |
 | `Win + 0` / `Win + Ctrl + Left/Right/Wheel` | Jump to previous workspace / cycle adjacent workspace |
+| `Win + \` | Toggle `stacking ↔ scrolling` layout |
 
-### 2. Applications & Tools
+#### 2. Applications & Tools
 
 | Shortcut | Action |
 | :--- | :--- |
@@ -73,7 +71,7 @@ Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg
 | `Win + Shift + S` / `Print` | Interactive region screenshot |
 | `Win + Shift + A` / `Shift + Print` | Screenshot annotation / Fullscreen screenshot |
 
-### 3. System & Shell (Noctalia)
+#### 3. System & Shell (Noctalia)
 
 | Shortcut | Action |
 | :--- | :--- |
@@ -89,9 +87,9 @@ Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg
 | `Win + X` | Power & Session Menu (Shutdown, Reboot, Logout) |
 | `Win + W` / `Win + Shift + W` | Next / Previous Wallpaper (Wallhaven automated cycling) |
 | `Win + Ctrl + W` | Open current wallpaper source on Wallhaven |
-| `Win + /` | Toggle live Keybind Cheatsheet |
+| `Win + /` | Toggle live Keybind Cheatsheet (full searchable reference) |
 
-### 4. Function & Media Keys
+#### 4. Function & Media Keys
 
 | Key | Action |
 | :--- | :--- |
@@ -99,6 +97,22 @@ Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg
 | `Fn + Volume Up/Down/Mute` | Adjust speaker volume with Noctalia OSD |
 | `Fn + Mic Mute` | Toggle microphone mute |
 | `Fn + Play / Next / Prev` | Control active media playback |
+
+<details>
+<summary><strong>Full Reference — Advanced Scrolling, Dwindle & Master Layout Controls</strong></summary>
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Win + Shift + \` | Toggle `dwindle ↔ master` layout |
+| `Win + Wheel` / `Win + Middle Click` | Scroll horizontal strip / pan `scrolling` layout by mouse |
+| `Win + T` | Toggle floating / tiled |
+| `Win + R` / `Win + -` / `Win + =` | Cycle width presets (`1/3`, `1/2`, `2/3`) / adjust extent (`±5%`) |
+| `Win + [` / `Win + ]` | Consume or expel window across columns |
+| `Win + G` / `Win + Alt + [` / `Win + Alt + ]` | Toggle tabbed column group / switch tabs |
+| `Win + J` | Toggle split direction (`dwindle`) |
+| `Win + Shift + BackSpace` | Center column in viewport (`scrolling`) |
+
+</details>
 
 ---
 

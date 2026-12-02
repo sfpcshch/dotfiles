@@ -17,6 +17,7 @@ xwayland = true
 xwayland_xsettings = true
 show_cheatsheet = false
 focus_on_activate = true
+honor_restored_maximize = true
 
 # Base PATH, Java/Android, Qt, GTK (GSK_RENDERER=gl), and Fcitx5 vars come from ~/.config/environment.d/
 [environment]
@@ -159,9 +160,8 @@ sensitivity = 0.0
 "Ctrl+Alt+T" = { action = "spawn alacritty", repeat = false }
 "Ctrl+Shift+Escape" = { action = "spawn alacritty -e btop", repeat = false }
 
-# Universal Layout & Window Management (Stacking / Scrolling / Dwindle / Master)
+# Universal & Stacking-First Window Management (Priority: Stacking -> Scrolling -> Dwindle -> Master)
 "Mod+BackSlash" = { action = "workspace-set-layout toggle stacking scrolling", repeat = false }
-"Mod+Shift+BackSlash" = { action = "workspace-set-layout toggle dwindle master", repeat = false }
 "Mod+Left" = "window-focus-left"
 "Mod+Right" = "window-focus-right"
 "Mod+Up" = "window-focus-up"
@@ -170,27 +170,18 @@ sensitivity = 0.0
 "Mod+Shift+Right" = "window-move-right"
 "Mod+Shift+Up" = "window-move-up"
 "Mod+Shift+Down" = "window-move-down"
-"Mod+WheelUp" = "window-focus-left"
-"Mod+WheelDown" = "window-focus-right"
-"Mod+MouseMiddle" = "layout-scroll-drag"
+"Mod+Alt+Left" = { action = "window-set-region left", repeat = false }
+"Mod+Alt+Right" = { action = "window-set-region right", repeat = false }
+"Mod+Alt+Up" = { action = "window-set-region top", repeat = false }
+"Mod+Alt+Down" = { action = "window-set-region bottom", repeat = false }
+"Mod+Alt+BackSpace" = { action = "window-clear-region", repeat = false }
 "Mod+M" = { action = "window-toggle-maximize", repeat = false }
 "Mod+Shift+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
-"Mod+T" = { action = "window-toggle-floating", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+H" = { action = "window-minimize", repeat = false }
 "Mod+Shift+H" = { action = "window-restore-minimized", repeat = false }
-"Mod+R" = { action = "window-cycle-primary-extent", repeat = false }
-"Mod+Minus" = "window-modify-primary-extent -0.05"
-"Mod+Equal" = "window-modify-primary-extent +0.05"
-"Mod+BracketLeft" = { action = "window-consume-or-expel-left", repeat = false }
-"Mod+BracketRight" = { action = "window-consume-or-expel-right", repeat = false }
-"Mod+G" = { action = "column-toggle-tabbed", repeat = false }
-"Mod+Alt+Left" = { action = "column-focus-tab-previous", repeat = false }
-"Mod+Alt+Right" = { action = "column-focus-tab-next", repeat = false }
-"Mod+J" = { action = "layout-toggle-split", repeat = false }
-"Mod+BackSpace" = { action = "column-center", repeat = false }
-"Mod+Shift+BackSpace" = { action = "window-center", repeat = false }
+"Mod+BackSpace" = { action = "window-center", repeat = false }
 "Mod+Ctrl+Shift+Left" = { action = "window-move-to-output-left", repeat = false }
 "Mod+Ctrl+Shift+Right" = { action = "window-move-to-output-right", repeat = false }
 "Mod+D" = { action = "workspace-toggle-show-desktop", repeat = false }
@@ -200,6 +191,23 @@ sensitivity = 0.0
 "Mod+Shift+R" = { action = "spawn sh -c 'umbriel msg config-reload && noctalia msg config-reload'", repeat = false }
 "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
 "Mod+Slash" = { action = "cheatsheet-toggle", repeat = false }
+
+# Advanced Scrolling / Dwindle / Master Layout Controls
+"Mod+Shift+BackSlash" = { action = "workspace-set-layout toggle dwindle master", repeat = false }
+"Mod+WheelUp" = "window-focus-left"
+"Mod+WheelDown" = "window-focus-right"
+"Mod+MouseMiddle" = "layout-scroll-drag"
+"Mod+T" = { action = "window-toggle-floating", repeat = false }
+"Mod+R" = { action = "window-cycle-primary-extent", repeat = false }
+"Mod+Minus" = "window-modify-primary-extent -0.05"
+"Mod+Equal" = "window-modify-primary-extent +0.05"
+"Mod+BracketLeft" = { action = "window-consume-or-expel-left", repeat = false }
+"Mod+BracketRight" = { action = "window-consume-or-expel-right", repeat = false }
+"Mod+G" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+Alt+BracketLeft" = { action = "column-focus-tab-previous", repeat = false }
+"Mod+Alt+BracketRight" = { action = "column-focus-tab-next", repeat = false }
+"Mod+J" = { action = "layout-toggle-split", repeat = false }
+"Mod+Shift+BackSpace" = { action = "column-center", repeat = false }
 
 # Scratchpad (summon/hide a utility window over any workspace)
 "Mod+Grave" = { action = "scratchpad-toggle", repeat = false }

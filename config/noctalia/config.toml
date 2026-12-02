@@ -57,6 +57,7 @@ enabled = []
 
 [shell]
 corner_radius_scale = 0.0
+launch_apps_as_systemd_services = true
 polkit_agent = true
 settings_show_advanced = true
 
@@ -175,3 +176,6 @@ grace_period_seconds = 5
 enabled = true
 temperature_day = 6500
 temperature_night = 4000
+
+[battery]
+warning_threshold = 15
