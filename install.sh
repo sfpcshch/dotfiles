@@ -110,10 +110,13 @@ if [ "$SAVE_MODE" = true ]; then
         done
     fi
 
-    # Environment.d
-    if [ -d "$HOME/.config/environment.d" ]; then
-        mkdir -p "$DOTFILES_DIR/config/environment.d"
-        cp -a "$HOME/.config/environment.d/"* "$DOTFILES_DIR/config/environment.d/" 2>/dev/null || true
+    # Environment.d (whitelist tracked files so machine-local overrides like 20-devel.conf stay untracked)
+    if [ -d "$DOTFILES_DIR/config/environment.d" ] && [ -d "$HOME/.config/environment.d" ]; then
+        for envf in "$DOTFILES_DIR/config/environment.d/"*.conf; do
+            [ -f "$envf" ] || continue
+            base="$(basename "$envf")"
+            [ -f "$HOME/.config/environment.d/$base" ] && cp -a "$HOME/.config/environment.d/$base" "$DOTFILES_DIR/config/environment.d/"
+        done
     fi
 
     # XDG Desktop Portal (only save portal configurations, not transient cache)
@@ -212,7 +215,49 @@ PY
         mkdir -p "$DOTFILES_DIR/config/paru"
         cp -a "$HOME/.config/paru/paru.conf" "$DOTFILES_DIR/config/paru/"
     fi
-    if [ -f "$HOME/.config/mimeapps.list" ]; then
+    if [ -f "$HOME/.config/mimeapps.list" ] && [ -f "$DOTFILES_DIR/config/mimeapps.list" ] && command -v python3 >/dev/null 2>&1; then
+        python3 - "$HOME/.config/mimeapps.list" "$DOTFILES_DIR/config/mimeapps.list" <<'PY'
+import sys
+from pathlib import Path
+
+live_path, repo_path = Path(sys.argv[1]), Path(sys.argv[2])
+
+def parse_ini(text: str):
+    data = {}
+    sec = None
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or s.startswith(";"):
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            sec = s[1:-1].strip()
+            data.setdefault(sec, {})
+        elif "=" in line and sec is not None:
+            k, v = line.split("=", 1)
+            data[sec][k.strip()] = v.strip()
+    return data
+
+live_data = parse_ini(live_path.read_text(encoding="utf-8"))
+out_lines = []
+sec = None
+for line in repo_path.read_text(encoding="utf-8").splitlines():
+    s = line.strip()
+    if s.startswith("[") and s.endswith("]"):
+        sec = s[1:-1].strip()
+        out_lines.append(line)
+    elif "=" in line and not s.startswith(("#", ";")) and sec is not None:
+        k, _ = line.split("=", 1)
+        k_s = k.strip()
+        if sec in live_data and k_s in live_data[sec]:
+            out_lines.append(f"{k_s}={live_data[sec][k_s]}")
+        else:
+            out_lines.append(line)
+    else:
+        out_lines.append(line)
+
+repo_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+PY
+    elif [ -f "$HOME/.config/mimeapps.list" ]; then
         cp -a "$HOME/.config/mimeapps.list" "$DOTFILES_DIR/config/mimeapps.list"
     fi
 
@@ -444,7 +489,89 @@ cp -a "$DOTFILES_DIR/config/xdg-desktop-portal/"* "$HOME/.config/xdg-desktop-por
 [ -f "$DOTFILES_DIR/config/btop/btop.conf" ] && cp -a "$DOTFILES_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
 [ -f "$DOTFILES_DIR/config/micro/settings.json" ] && cp -a "$DOTFILES_DIR/config/micro/settings.json" "$HOME/.config/micro/settings.json"
 [ -f "$DOTFILES_DIR/config/paru/paru.conf" ] && cp -a "$DOTFILES_DIR/config/paru/paru.conf" "$HOME/.config/paru/paru.conf"
-[ -f "$DOTFILES_DIR/config/mimeapps.list" ] && cp -a "$DOTFILES_DIR/config/mimeapps.list" "$HOME/.config/mimeapps.list"
+if [ -f "$DOTFILES_DIR/config/mimeapps.list" ]; then
+    if [ -f "$HOME/.config/mimeapps.list" ] && command -v python3 >/dev/null 2>&1; then
+        python3 - "$DOTFILES_DIR/config/mimeapps.list" "$HOME/.config/mimeapps.list" <<'PY'
+import sys
+from pathlib import Path
+
+repo_path, live_path = Path(sys.argv[1]), Path(sys.argv[2])
+
+def parse_ini(text: str):
+    data = {}
+    sec = None
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith(("#", ";")):
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            sec = s[1:-1].strip()
+            data.setdefault(sec, {})
+        elif "=" in line and sec is not None:
+            k, v = line.split("=", 1)
+            data[sec][k.strip()] = v.strip()
+    return data
+
+repo_data = parse_ini(repo_path.read_text(encoding="utf-8"))
+live_lines = live_path.read_text(encoding="utf-8").splitlines()
+
+# Rebuild preserving live lines/local handlers while updating/inserting repo keys per section
+sections_order = []
+sections_lines = {}
+cur = None
+preamble = []
+for line in live_lines:
+    s = line.strip()
+    if s.startswith("[") and s.endswith("]"):
+        cur = s[1:-1].strip()
+        if cur not in sections_lines:
+            sections_order.append(cur)
+            sections_lines[cur] = []
+    elif cur is None:
+        preamble.append(line)
+    else:
+        sections_lines[cur].append(line)
+
+for sec, kv in repo_data.items():
+    if sec not in sections_lines:
+        sections_order.append(sec)
+        sections_lines[sec] = [f"{k}={v}" for k, v in kv.items()]
+        continue
+    seen = set()
+    updated = []
+    for line in sections_lines[sec]:
+        s = line.strip()
+        if "=" in line and not s.startswith(("#", ";")):
+            k, _ = line.split("=", 1)
+            k_s = k.strip()
+            if k_s in kv:
+                updated.append(f"{k_s}={kv[k_s]}")
+                seen.add(k_s)
+                continue
+        updated.append(line)
+    # Insert missing keys right before trailing blank lines of the section
+    insert_at = len(updated)
+    while insert_at > 0 and updated[insert_at - 1].strip() == "":
+        insert_at -= 1
+    missing = [f"{k}={v}" for k, v in kv.items() if k not in seen]
+    sections_lines[sec] = updated[:insert_at] + missing + updated[insert_at:]
+
+out = list(preamble)
+for i, sec in enumerate(sections_order):
+    if out and out[-1].strip() != "":
+        out.append("")
+    out.append(f"[{sec}]")
+    lines = sections_lines[sec]
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    out.extend(lines)
+
+live_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+PY
+    else
+        cp -a "$DOTFILES_DIR/config/mimeapps.list" "$HOME/.config/mimeapps.list"
+    fi
+fi
 [ -f "$DOTFILES_DIR/config/luciole/config.toml" ] && cp -a "$DOTFILES_DIR/config/luciole/config.toml" "$HOME/.config/luciole/config.toml"
 [ -f "$DOTFILES_DIR/config/umbriel/config.toml" ] && cp -a "$DOTFILES_DIR/config/umbriel/config.toml" "$HOME/.config/umbriel/config.toml"
 [ -f "$DOTFILES_DIR/config/superfile/config.toml" ] && cp -a "$DOTFILES_DIR/config/superfile/config.toml" "$HOME/.config/superfile/config.toml"

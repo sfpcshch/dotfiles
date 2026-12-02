@@ -19,7 +19,7 @@ show_cheatsheet = false
 focus_on_activate = true
 honor_restored_maximize = true
 
-# Base PATH, Java/Android, Qt, GTK (GSK_RENDERER=gl), and Fcitx5 vars come from ~/.config/environment.d/
+# Base PATH, Browser, Qt, GTK (GSK_RENDERER=gl), and Fcitx5 vars come from ~/.config/environment.d/
 [environment]
 GDK_BACKEND = "wayland,x11,*"
 _JAVA_AWT_WM_NONREPARENTING = "1"
