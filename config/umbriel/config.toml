@@ -120,7 +120,7 @@ numlock_toggle = true
 follows_mouse = "off"
 
 [input.cursor]
-theme = "breeze_cursors"
+theme = "Adwaita"
 size = 24
 
 [input.touchpad]

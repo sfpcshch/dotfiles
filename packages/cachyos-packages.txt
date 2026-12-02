@@ -23,7 +23,7 @@ cachy-update
 # CachyOS Desktop Theme, Portals & Recovery
 adw-gtk-theme
 papirus-icon-theme
-breeze-cursors
+adwaita-cursors
 qt6ct
 cachyos-recovery
 xdg-desktop-portal-gtk

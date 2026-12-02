@@ -73,7 +73,7 @@ echo "==> Target user: $TARGET_USER ($TARGET_HOME)"
 # ------------------------------------------------------------------------------
 SHARED_PKGS=(
     adw-gtk-theme
-    breeze-cursors
+    adwaita-cursors
     gnome-keyring
     gpu-screen-recorder
     noctalia
