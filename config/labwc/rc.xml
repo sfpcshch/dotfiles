@@ -213,11 +213,6 @@
       <action name="Execute" command="noctalia msg panel-toggle control-center notifications" />
     </keybind>
 
-    <!-- Win + Shift + N: Open Wi-Fi Captive Portal Login -->
-    <keybind key="W-S-n">
-      <action name="Execute" command="portal --now" />
-    </keybind>
-
     <!-- Win + V: Clipboard history manager -->
     <keybind key="W-v">
       <action name="Execute" command="noctalia msg panel-toggle clipboard" />

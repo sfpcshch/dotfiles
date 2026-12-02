@@ -206,7 +206,7 @@ if [ "$SAVE_MODE" = true ]; then
     # Personal user scripts in ~/.local/bin
     if [ -d "$HOME/.local/bin" ]; then
         mkdir -p "$DOTFILES_DIR/bin"
-        for s in "$HOME/.local/bin/"*.sh "$HOME/.local/bin/xdg-terminal-exec" "$HOME/.local/bin/captive-portal-agent"; do
+        for s in "$HOME/.local/bin/"*.sh "$HOME/.local/bin/xdg-terminal-exec"; do
             [ -f "$s" ] && cp -a "$s" "$DOTFILES_DIR/bin/"
         done
     fi
@@ -402,10 +402,6 @@ cp -a "$DOTFILES_DIR/config/xdg-desktop-portal/"* "$HOME/.config/xdg-desktop-por
 [ -f "$DOTFILES_DIR/icons/default/index.theme" ] && cp -a "$DOTFILES_DIR/icons/default/index.theme" "$HOME/.icons/default/index.theme"
 cp -a "$DOTFILES_DIR/themes/noctalia" "$HOME/.local/share/themes/"
 cp -a "$DOTFILES_DIR/bin/"* "$HOME/.local/bin/"
-if [ -x "$HOME/.local/bin/captive-portal-agent" ]; then
-    ln -sfn "$HOME/.local/bin/captive-portal-agent" "$HOME/.local/bin/portal"
-    ln -sfn "$HOME/.local/bin/captive-portal-agent" "$HOME/.local/bin/wifi-login"
-fi
 cp -a "$DOTFILES_DIR/applications/"* "$HOME/.local/share/applications/" 2>/dev/null || true
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
@@ -415,7 +411,7 @@ if [ -f "$DOTFILES_DIR/profile" ]; then
 fi
 
 # Ensure executable permissions
-chmod +x "$HOME/.local/bin/"*.sh "$HOME/.local/bin/captive-portal-agent" "$HOME/.local/bin/xdg-terminal-exec" 2>/dev/null || true
+chmod +x "$HOME/.local/bin/"*.sh "$HOME/.local/bin/xdg-terminal-exec" 2>/dev/null || true
 chmod +x "$HOME/.config/labwc/autostart" 2>/dev/null || true
 
 # 5. Ensure ~/.local/bin is in PATH (Idempotent)

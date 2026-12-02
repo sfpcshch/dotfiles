@@ -229,7 +229,6 @@ sensitivity = 0.0
 "Mod+A" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }
 "Mod+S" = { action = "spawn noctalia msg panel-toggle control-center audio", repeat = false }
 "Mod+N" = { action = "spawn noctalia msg panel-toggle control-center notifications", repeat = false }
-"Mod+Shift+N" = { action = "spawn portal --now", repeat = false }
 "Mod+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
 "Mod+C" = { action = "spawn noctalia msg caffeine-toggle", repeat = false }
 "Mod+Period" = { action = "spawn noctalia msg panel-toggle launcher /emo", repeat = false }

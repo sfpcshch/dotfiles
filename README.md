@@ -82,7 +82,6 @@ Press **`Win + /`** anytime to open the live searchable cheatsheet (`umbriel msg
 | `Win + I` | Toggle System Settings & Theme configuration |
 | `Win + A` | Quick Settings & Control Center |
 | `Win + N` | Notification Center |
-| `Win + Shift + N` | Wi-Fi Captive Portal Login |
 | `Win + V` | Clipboard History Manager |
 | `Win + L` | Lock screen |
 | `Win + X` | Power & Session Menu (Shutdown, Reboot, Logout) |
