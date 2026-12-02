@@ -329,6 +329,9 @@ if command -v iwctl >/dev/null 2>&1 || [ -x /usr/lib/iwd/iwd ]; then
     echo "==> Configuring NetworkManager + iwd Set-and-Forget Wi-Fi..."
     install -d -m 755 /etc/NetworkManager/conf.d /etc/iwd
     cat <<'EOF' > /etc/NetworkManager/conf.d/wifi-backend.conf
+[main]
+iwd-config-path=auto
+
 [device]
 wifi.backend=iwd
 
