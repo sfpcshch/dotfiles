@@ -211,6 +211,16 @@ if [ "$SAVE_MODE" = true ]; then
         done
     fi
 
+    # ~/.icons/default/index.theme & Fontconfig
+    if [ -f "$HOME/.icons/default/index.theme" ]; then
+        mkdir -p "$DOTFILES_DIR/icons/default"
+        cp -a "$HOME/.icons/default/index.theme" "$DOTFILES_DIR/icons/default/index.theme"
+    fi
+    if [ -f "$HOME/.config/fontconfig/conf.d/10-ui-fonts.conf" ]; then
+        mkdir -p "$DOTFILES_DIR/config/fontconfig/conf.d"
+        cp -a "$HOME/.config/fontconfig/conf.d/10-ui-fonts.conf" "$DOTFILES_DIR/config/fontconfig/conf.d/10-ui-fonts.conf"
+    fi
+
     # ~/.profile
     if [ -f "$HOME/.profile" ]; then
         cp -a "$HOME/.profile" "$DOTFILES_DIR/profile"
@@ -328,6 +338,8 @@ backup_if_exists "$HOME/.config/paru/paru.conf"
 backup_if_exists "$HOME/.config/luciole/config.toml"
 backup_if_exists "$HOME/.config/umbriel/config.toml"
 backup_if_exists "$HOME/.config/superfile"
+backup_if_exists "$HOME/.config/fontconfig"
+backup_if_exists "$HOME/.icons/default"
 backup_if_exists "$HOME/.local/share/themes/noctalia"
 backup_if_exists "$HOME/.profile"
 
@@ -350,6 +362,8 @@ mkdir -p "$HOME/.config/paru"
 mkdir -p "$HOME/.config/luciole"
 mkdir -p "$HOME/.config/umbriel"
 mkdir -p "$HOME/.config/superfile/theme"
+mkdir -p "$HOME/.config/fontconfig/conf.d"
+mkdir -p "$HOME/.icons/default"
 mkdir -p "$HOME/.local/bin"
 mkdir -p "$HOME/.local/share/themes"
 mkdir -p "$HOME/.local/share/applications"
@@ -384,6 +398,8 @@ cp -a "$DOTFILES_DIR/config/xdg-desktop-portal/"* "$HOME/.config/xdg-desktop-por
 [ -f "$DOTFILES_DIR/config/umbriel/config.toml" ] && cp -a "$DOTFILES_DIR/config/umbriel/config.toml" "$HOME/.config/umbriel/config.toml"
 [ -f "$DOTFILES_DIR/config/superfile/config.toml" ] && cp -a "$DOTFILES_DIR/config/superfile/config.toml" "$HOME/.config/superfile/config.toml"
 [ -f "$DOTFILES_DIR/config/superfile/hotkeys.toml" ] && cp -a "$DOTFILES_DIR/config/superfile/hotkeys.toml" "$HOME/.config/superfile/hotkeys.toml"
+[ -d "$DOTFILES_DIR/config/fontconfig/conf.d" ] && cp -a "$DOTFILES_DIR/config/fontconfig/conf.d/"* "$HOME/.config/fontconfig/conf.d/" 2>/dev/null || true
+[ -f "$DOTFILES_DIR/icons/default/index.theme" ] && cp -a "$DOTFILES_DIR/icons/default/index.theme" "$HOME/.icons/default/index.theme"
 cp -a "$DOTFILES_DIR/themes/noctalia" "$HOME/.local/share/themes/"
 cp -a "$DOTFILES_DIR/bin/"* "$HOME/.local/bin/"
 if [ -x "$HOME/.local/bin/captive-portal-agent" ]; then
@@ -410,12 +426,19 @@ if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
     [ -f "$HOME/.config/fish/config.fish" ] && ! grep -q '\.local/bin' "$HOME/.config/fish/config.fish" 2>/dev/null && echo 'fish_add_path -a $HOME/.local/bin' >> "$HOME/.config/fish/config.fish"
 fi
 
-# Apply GTK / icon / cursor dconf defaults when a D-Bus session is available
+# Rebuild fontconfig cache and apply GTK / icon / cursor / font dconf defaults
+if command -v fc-cache >/dev/null 2>&1; then
+    fc-cache -f >/dev/null 2>&1 || true
+fi
+
 if command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Noctalia' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-theme 'breeze_cursors' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface font-name 'Adwaita Sans 10' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface document-font-name 'Adwaita Sans 11' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface monospace-font-name 'MesloLGS Nerd Font 10' 2>/dev/null || true
 fi
 
 # Enable user update-checker timer if cachy-update / arch-update is installed

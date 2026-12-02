@@ -84,7 +84,7 @@ echo "==> Target user: $TARGET_USER ($TARGET_HOME)"
 # ------------------------------------------------------------------------------
 SHARED_PKGS=(
     adw-gtk-theme
-    breeze
+    breeze-cursors
     gnome-keyring
     gpu-screen-recorder
     noctalia
@@ -322,6 +322,28 @@ if command -v lspci >/dev/null 2>&1 && lspci -nn | grep -qi '10ec:8852'; then
 options rtw89_core disable_ps_mode=y
 options rtw89_pci disable_aspm_l1=y disable_aspm_l1ss=y disable_clkreq=y
 EOF
+fi
+
+# Set-and-forget Wi-Fi (NetworkManager + iwd backend: strong 5 GHz preference & powersave=2)
+if command -v iwctl >/dev/null 2>&1 || [ -x /usr/lib/iwd/iwd ]; then
+    echo "==> Configuring NetworkManager + iwd Set-and-Forget Wi-Fi..."
+    install -d -m 755 /etc/NetworkManager/conf.d /etc/iwd
+    cat <<'EOF' > /etc/NetworkManager/conf.d/wifi-backend.conf
+[device]
+wifi.backend=iwd
+
+[connection]
+wifi.powersave=2
+EOF
+    cat <<'EOF' > /etc/iwd/main.conf
+[General]
+ControlPortOverNL80211=true
+
+[Rank]
+BandModifier5GHz=2.0
+EOF
+    systemctl disable wpa_supplicant.service 2>/dev/null || true
+    systemctl enable iwd.service
 fi
 
 # ------------------------------------------------------------------------------

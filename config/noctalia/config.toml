@@ -92,7 +92,7 @@ mode = "dark"
 source = "wallpaper"
 
     [theme.templates]
-    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "kcolorscheme", "luciole", "qt" ]
+    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
     community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship", "superfile" ]
 
     [theme.templates.user.labwc-themerc]

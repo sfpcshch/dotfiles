@@ -24,7 +24,7 @@ lazydocker
 # CachyOS Desktop Theme, Portals & Recovery
 adw-gtk-theme
 papirus-icon-theme
-breeze
+breeze-cursors
 qt6ct
 cachyos-recovery
 xdg-desktop-portal-gtk
@@ -48,7 +48,8 @@ noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
 
-# Wayland Utilities & Media
+# Wayland Utilities, Networking & Media
+iwd
 wtype
 wl-clipboard
 xorg-xwayland
