@@ -1,10 +1,12 @@
 [Added Associations]
 image/png=com.interversehq.qView.desktop;
+x-scheme-handler/antigravity=antigravity.desktop;
 
 [Default Applications]
 image/png=com.interversehq.qView.desktop
 text/html=thorium-browser.desktop
 x-scheme-handler/about=thorium-browser.desktop
+x-scheme-handler/antigravity=antigravity.desktop
 x-scheme-handler/http=thorium-browser.desktop
 x-scheme-handler/https=thorium-browser.desktop
 x-scheme-handler/unknown=thorium-browser.desktop

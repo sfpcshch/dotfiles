@@ -32,19 +32,20 @@ thickness = 32
 path = "/usr/share/wallpapers/cachyos-wallpapers/cachysurf4.jpg"
 
 [idle]
-behavior_order = [ "screen-off", "lock", "lock-and-suspend" ]
+behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
+
+    [idle.behavior.lock]
+    action = "lock"
+    enabled = true
+    timeout = 300.0
 
     [idle.behavior.screen-off]
     action = "command"
     command = "noctalia msg dpms-off"
     resume_command = "noctalia msg dpms-on"
     enabled = true
-    timeout = 300.0
-
-    [idle.behavior.lock]
-    action = "lock"
-    enabled = true
-    timeout = 600.0
+    timeout = 305.0
+    locked_timeout = 15.0
 
     [idle.behavior.lock-and-suspend]
     action = "lock_and_suspend"
@@ -176,6 +177,3 @@ grace_period_seconds = 5
 enabled = true
 temperature_day = 6500
 temperature_night = 4000
-
-[battery]
-warning_threshold = 15

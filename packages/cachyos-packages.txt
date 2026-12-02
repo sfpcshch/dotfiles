@@ -7,6 +7,7 @@ greetd
 
 # Core Desktop Applications
 alacritty
+antigravity
 luciole-git
 superfile
 qview
