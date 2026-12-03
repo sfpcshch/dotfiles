@@ -50,8 +50,6 @@ noto-fonts-emoji
 iwd
 wl-clipboard
 xorg-xwayland
-grim
-slurp
 jq
 curl
 git

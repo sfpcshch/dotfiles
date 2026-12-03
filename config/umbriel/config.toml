@@ -11,7 +11,7 @@ files = ["noctalia.toml"]
 autostart = [
     "noctalia",
     "fcitx5 -d --disable xim,xcb",
-    "wallpaper-auto.sh",
+    "wallpaper.sh boot",
 ]
 xwayland = true
 xwayland_xsettings = true
@@ -243,9 +243,9 @@ sensitivity = 0.0
 "Mod+Shift+P" = { action = "spawn noctalia msg power-cycle", repeat = false }
 
 # Wallpaper controls
-"Mod+W" = { action = "spawn wallpaper-cycle.sh next", repeat = false }
-"Mod+Shift+W" = { action = "spawn wallpaper-cycle.sh prev", repeat = false }
-"Mod+Ctrl+W" = { action = "spawn wallpaper-info.sh", repeat = false }
+"Mod+W" = { action = "spawn wallpaper.sh next", repeat = false }
+"Mod+Shift+W" = { action = "spawn wallpaper.sh prev", repeat = false }
+"Mod+Ctrl+W" = { action = "spawn wallpaper.sh info", repeat = false }
 
 # Screenshots
 "Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region", repeat = false }

@@ -1,51 +1,31 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# CachyOS System Setup & Upgrade Script (Root-level fixes)
-# - Preserves shared desktop deps and removes cachyos-mango-noctalia + mangowm
-# - Installs and configures noctalia-greeter (greetd) + cachyos-recovery
-# - Enables systemd-oomd (CachyOS Nov 2026 default for swap/RAM protection)
-# - Sets quiet Limine boot timeout and cleans resolved .pacnew/.pacsave files
+# CachyOS System Setup & Hardening (Root-level configuration)
+# - Noctalia Greeter (greetd) + gnome-keyring PAM + passwordless greeter-sync
+# - cachyos-recovery + systemd-oomd
+# - Boot & pacman polish (Limine timeout, Snapper Windows exclusion, CheckSpace)
+# - Hardware-gated fixes (NVIDIA sleep hooks, Realtek RTL8852AE rtw89)
+# - Network & firewall hardening (BBR + FQ + MTU probing, NM+iwd 5 GHz, UFW IGMP)
 # ==============================================================================
 
 set -euo pipefail
 
-REMOVE_SHELLY=false
-REMOVE_LY=false
 TRIM_PACCACHE=false
 ENABLE_ANANICY=false
 ENABLE_BTRFS_SCRUB=false
-REMOVE_ZSH=false
 
 for arg in "$@"; do
     case "$arg" in
-        --remove-shelly)
-            REMOVE_SHELLY=true
-            ;;
-        --remove-ly)
-            REMOVE_LY=true
-            ;;
-        --trim-paccache)
-            TRIM_PACCACHE=true
-            ;;
-        --enable-ananicy)
-            ENABLE_ANANICY=true
-            ;;
-        --enable-btrfs-scrub)
-            ENABLE_BTRFS_SCRUB=true
-            ;;
-        --remove-zsh)
-            REMOVE_ZSH=true
-            ;;
-        --polish)
-            REMOVE_LY=true
-            ;;
+        --trim-paccache)      TRIM_PACCACHE=true ;;
+        --enable-ananicy)     ENABLE_ANANICY=true ;;
+        --enable-btrfs-scrub) ENABLE_BTRFS_SCRUB=true ;;
         --help|-h)
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]"
+            echo "Usage: sudo bash $0 [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub]"
             exit 0
             ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: sudo bash $0 [--polish] [--remove-ly] [--remove-shelly] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub] [--remove-zsh]" >&2
+            echo "Usage: sudo bash $0 [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub]" >&2
             exit 1
             ;;
     esac
@@ -58,75 +38,23 @@ fi
 
 TARGET_USER="${SUDO_USER:-$(logname 2>/dev/null || true)}"
 if [ -z "$TARGET_USER" ] || [ "$TARGET_USER" = "root" ]; then
-    echo "ERROR: Cannot determine non-root target user (run via sudo as your normal user)." >&2
+    echo "ERROR: Cannot determine non-root target user (run via sudo)." >&2
     exit 1
 fi
-TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6 || true)"
-if [ -z "$TARGET_HOME" ] || [ ! -d "$TARGET_HOME" ]; then
-    TARGET_HOME="/home/$TARGET_USER"
-fi
+echo "==> Target user: $TARGET_USER"
 
-echo "==> Target user: $TARGET_USER ($TARGET_HOME)"
-
-# ------------------------------------------------------------------------------
-# 1. Mark shared desktop packages explicit before removing cachyos-mango-noctalia
-# ------------------------------------------------------------------------------
-SHARED_PKGS=(
-    adw-gtk-theme
-    adwaita-cursors
-    gnome-keyring
-    gpu-screen-recorder
-    noctalia
-    qt6ct
-    umbriel
-    wl-clipboard
-    xorg-xwayland
-    xdg-desktop-portal-gtk
-    xdg-desktop-portal-umbriel
-)
-
-EXPLICIT_PKGS=()
-for pkg in "${SHARED_PKGS[@]}"; do
-    if pacman -Q "$pkg" >/dev/null 2>&1; then
-        EXPLICIT_PKGS+=("$pkg")
-    fi
-done
-
-if [ "${#EXPLICIT_PKGS[@]}" -gt 0 ]; then
-    echo "==> Marking shared desktop packages as explicitly installed..."
-    pacman -D --asexplicit "${EXPLICIT_PKGS[@]}" >/dev/null
-fi
-
-TO_REMOVE=()
-for pkg in cachyos-mango-noctalia mangowm; do
-    if pacman -Q "$pkg" >/dev/null 2>&1; then
-        TO_REMOVE+=("$pkg")
-    fi
-done
-
-if [ "${#TO_REMOVE[@]}" -gt 0 ]; then
-    echo "==> Removing MangoWM packages: ${TO_REMOVE[*]}"
-    pacman -Rns --noconfirm "${TO_REMOVE[@]}"
-else
-    echo "==> MangoWM packages already removed."
-fi
-
-# ------------------------------------------------------------------------------
-# 2. Install noctalia-greeter, greetd, cachyos-recovery, and xorg-xwayland
-# ------------------------------------------------------------------------------
+# 1. Noctalia Greeter (greetd) + gnome-keyring PAM + Polkit sync
 echo "==> Installing noctalia-greeter, greetd, cachyos-recovery, and xorg-xwayland..."
 pacman -S --needed --noconfirm noctalia-greeter greetd cachyos-recovery xorg-xwayland
 
 if [ ! -x /usr/bin/noctalia-greeter-session ]; then
-    echo "ERROR: /usr/bin/noctalia-greeter-session not found; aborting display manager switch." >&2
+    echo "ERROR: /usr/bin/noctalia-greeter-session not found; aborting display manager setup." >&2
     exit 1
 fi
 
 echo "==> Configuring greetd for noctalia-greeter..."
 install -d -m 755 /etc/greetd
-if [ -f /etc/greetd/config.toml ] && [ ! -f /etc/greetd/config.toml.bak.cachyos-setup ]; then
-    cp -a /etc/greetd/config.toml /etc/greetd/config.toml.bak.cachyos-setup
-fi
+[ -f /etc/greetd/config.toml ] && [ ! -f /etc/greetd/config.toml.bak.cachyos-setup ] && cp -a /etc/greetd/config.toml /etc/greetd/config.toml.bak.cachyos-setup
 
 cat > /etc/greetd/config.toml <<'EOF'
 [terminal]
@@ -140,11 +68,8 @@ EOF
 systemd-tmpfiles --create noctalia-greeter.conf 2>/dev/null || true
 noctalia-greeter-apply-appearance --setup-system
 
-# Enable gnome-keyring auto-unlock on greetd login (matches /etc/pam.d/ly)
 if [ -f /etc/pam.d/greetd ]; then
-    if [ ! -f /etc/pam.d/greetd.bak.cachyos-setup ]; then
-        cp -a /etc/pam.d/greetd /etc/pam.d/greetd.bak.cachyos-setup
-    fi
+    [ ! -f /etc/pam.d/greetd.bak.cachyos-setup ] && cp -a /etc/pam.d/greetd /etc/pam.d/greetd.bak.cachyos-setup
     python3 - <<'PY'
 from pathlib import Path
 
@@ -172,7 +97,6 @@ if not (has_auth and has_sess):
 PY
 fi
 
-# Allow active local session user to run noctalia-greeter appearance sync without password prompt
 echo "==> Installing Polkit rule for passwordless noctalia-greeter appearance sync..."
 install -d -m 755 -o root -g root /etc/polkit-1/rules.d
 cat > /etc/polkit-1/rules.d/49-noctalia-greeter-sync.rules <<EOF
@@ -192,104 +116,38 @@ polkit.addRule(function (action, subject) {
 });
 EOF
 chmod 0644 /etc/polkit-1/rules.d/49-noctalia-greeter-sync.rules
-
-# Never use --now here so the active graphical session isn't terminated mid-script
-systemctl disable ly@tty2.service 2>/dev/null || true
 systemctl enable greetd.service
 
-# Harden ly as a safety fallback if ever re-enabled
-if [ -f /etc/ly/config.ini ]; then
-    if grep -q '^[[:space:]]*allow_empty_password' /etc/ly/config.ini; then
-        sed -i -E 's/^[[:space:]]*allow_empty_password[[:space:]]*=.*/allow_empty_password = false/' /etc/ly/config.ini
-    else
-        printf '\nallow_empty_password = false\n' >> /etc/ly/config.ini
-    fi
-fi
-
-# ------------------------------------------------------------------------------
-# 3. Enable systemd-oomd (CachyOS 261123 default for swap/RAM protection)
-# ------------------------------------------------------------------------------
+# 2. cachyos-recovery & systemd-oomd
 echo "==> Enabling systemd-oomd.service..."
 systemctl enable --now systemd-oomd.service
 
-# ------------------------------------------------------------------------------
-# 4. Quiet Limine boot timeout & clean safe .pacnew/.pacsave leftovers
-# ------------------------------------------------------------------------------
+# 3. Boot & pacman polish
 if [ -f /boot/limine.conf ]; then
-    if [ ! -f /boot/limine.conf.bak.cachyos-setup ]; then
-        cp -a /boot/limine.conf /boot/limine.conf.bak.cachyos-setup
-    fi
+    [ ! -f /boot/limine.conf.bak.cachyos-setup ] && cp -a /boot/limine.conf /boot/limine.conf.bak.cachyos-setup
     if grep -qE '^[[:space:]]*timeout:' /boot/limine.conf; then
         echo "==> Setting Limine boot timeout to 2s..."
         sed -i -E 's/^[[:space:]]*timeout:[[:space:]]*[0-9]+/timeout: 2/' /boot/limine.conf
     fi
 fi
 
-if [ -f /etc/limine-snapper-sync.conf ]; then
-    if ! grep -q '^EXCLUDE_SNAPSHOT_ENTRIES=' /etc/limine-snapper-sync.conf; then
-        echo "==> Adding Windows* exclusion to /etc/limine-snapper-sync.conf..."
-        printf '\nEXCLUDE_SNAPSHOT_ENTRIES="Windows*, windows*"\n' >> /etc/limine-snapper-sync.conf
-    fi
-    rm -f /etc/limine-snapper-sync.conf.pacnew
+if [ -f /etc/limine-snapper-sync.conf ] && ! grep -q '^EXCLUDE_SNAPSHOT_ENTRIES=' /etc/limine-snapper-sync.conf; then
+    echo "==> Adding Windows* exclusion to /etc/limine-snapper-sync.conf..."
+    printf '\nEXCLUDE_SNAPSHOT_ENTRIES="Windows*, windows*"\n' >> /etc/limine-snapper-sync.conf
 fi
 
-rm -f /etc/resolv.conf.pacnew /etc/plymouth/plymouthd.conf.pacsave
+if [ -f /etc/pacman.conf ] && grep -q '^[[:space:]]*#CheckSpace' /etc/pacman.conf; then
+    [ ! -f /etc/pacman.conf.bak.cachyos-setup ] && cp -a /etc/pacman.conf /etc/pacman.conf.bak.cachyos-setup
+    echo "==> Enabling CheckSpace in /etc/pacman.conf..."
+    sed -i -E 's/^[[:space:]]*#CheckSpace/CheckSpace/' /etc/pacman.conf
+fi
 
-# ------------------------------------------------------------------------------
-# 5b. Zero-cons system hardening (sleep hooks, CheckSpace, UFW multicast log)
-# ------------------------------------------------------------------------------
-# Enable NVIDIA sleep hooks (Type=oneshot, 0 MB RAM while running; required when NVreg_PreserveVideoMemoryAllocations=1)
+# 4. Hardware-gated fixes
 if systemctl list-unit-files nvidia-suspend.service >/dev/null 2>&1; then
     echo "==> Enabling NVIDIA suspend/hibernate/resume oneshot hooks..."
     systemctl enable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service
 fi
 
-# Enable CheckSpace in /etc/pacman.conf & remove resolved .pacnew
-if [ -f /etc/pacman.conf ]; then
-    if grep -q '^[[:space:]]*#CheckSpace' /etc/pacman.conf; then
-        [ ! -f /etc/pacman.conf.bak.cachyos-setup ] && cp -a /etc/pacman.conf /etc/pacman.conf.bak.cachyos-setup
-        echo "==> Enabling CheckSpace in /etc/pacman.conf..."
-        sed -i -E 's/^[[:space:]]*#CheckSpace/CheckSpace/' /etc/pacman.conf
-    fi
-    if grep -q '^[[:space:]]*CheckSpace' /etc/pacman.conf && [ -f /etc/pacman.conf.pacnew ]; then
-        rm -f /etc/pacman.conf.pacnew
-    fi
-fi
-
-# Silence repetitive UFW IGMP 224.0.0.1 router multicast log spam (keeps DROP posture, 0 security reduction)
-if [ -f /etc/ufw/before.rules ]; then
-    if ! grep -qF -- '-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP' /etc/ufw/before.rules; then
-        [ ! -f /etc/ufw/before.rules.bak.cachyos-setup ] && cp -a /etc/ufw/before.rules /etc/ufw/before.rules.bak.cachyos-setup
-        echo "==> Silencing repetitive UFW IGMP 224.0.0.1 log spam in /etc/ufw/before.rules..."
-        python3 - <<'PY'
-from pathlib import Path
-
-p = Path('/etc/ufw/before.rules')
-text = p.read_text()
-rule = '# silently drop router IGMP all-hosts multicast queries to prevent journal spam\n-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP\n\nCOMMIT'
-filter_idx = text.find('*filter')
-if filter_idx != -1:
-    commit_idx = text.find('\nCOMMIT', filter_idx)
-    if commit_idx != -1:
-        text = text[:commit_idx] + '\n' + rule + text[commit_idx + len('\nCOMMIT'):]
-        p.write_text(text)
-PY
-        if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw.service; then
-            ufw reload >/dev/null || true
-        fi
-    fi
-fi
-
-# Persist TCP BBR + FQ + automatic Path MTU discovery (prevents stalls on campus/VPN networks with MTU < 1500)
-echo "==> Ensuring /etc/sysctl.d/99-bbr.conf (BBR + FQ + tcp_mtu_probing=1)..."
-cat <<'EOF' > /etc/sysctl.d/99-bbr.conf
-net.core.default_qdisc=fq
-net.ipv4.tcp_congestion_control=bbr
-net.ipv4.tcp_mtu_probing=1
-EOF
-sysctl --system >/dev/null 2>&1 || true
-
-# Hardware-gated Realtek RTL8852AE (rtw89) stability fix (disables FW LPS & PCIe ASPM stalls on HP/AMD laptops)
 if command -v lspci >/dev/null 2>&1 && lspci -nn | grep -qi '10ec:8852'; then
     echo "==> Applying Realtek RTL8852AE (rtw89) ASPM/LPS fix in /etc/modprobe.d/rtw89.conf..."
     cat <<'EOF' > /etc/modprobe.d/rtw89.conf
@@ -298,7 +156,15 @@ options rtw89_pci disable_aspm_l1=y disable_aspm_l1ss=y disable_clkreq=y
 EOF
 fi
 
-# Set-and-forget Wi-Fi (NetworkManager + iwd backend: strong 5 GHz preference & powersave=2)
+# 5. Network & firewall hardening
+echo "==> Ensuring /etc/sysctl.d/99-bbr.conf (BBR + FQ + tcp_mtu_probing=1)..."
+cat <<'EOF' > /etc/sysctl.d/99-bbr.conf
+net.core.default_qdisc=fq
+net.ipv4.tcp_congestion_control=bbr
+net.ipv4.tcp_mtu_probing=1
+EOF
+sysctl --system >/dev/null 2>&1 || true
+
 if command -v iwctl >/dev/null 2>&1 || [ -x /usr/lib/iwd/iwd ]; then
     echo "==> Configuring NetworkManager + iwd Set-and-Forget Wi-Fi..."
     install -d -m 755 /etc/NetworkManager/conf.d /etc/iwd
@@ -323,25 +189,30 @@ EOF
     systemctl enable iwd.service
 fi
 
-# ------------------------------------------------------------------------------
-# 6. Optional 10/10 polish & legacy cleanup
-# ------------------------------------------------------------------------------
-if [ "$REMOVE_LY" = true ] && pacman -Q ly >/dev/null 2>&1; then
-    if systemctl is-enabled greetd.service >/dev/null 2>&1 && pacman -Q noctalia-greeter >/dev/null 2>&1; then
-        echo "==> Removing legacy ly display manager..."
-        pacman -Rns --noconfirm ly
-    else
-        echo "==> Skipping ly removal: greetd/noctalia-greeter not confirmed enabled."
+if [ -f /etc/ufw/before.rules ] && ! grep -qF -- '-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP' /etc/ufw/before.rules; then
+    [ ! -f /etc/ufw/before.rules.bak.cachyos-setup ] && cp -a /etc/ufw/before.rules /etc/ufw/before.rules.bak.cachyos-setup
+    echo "==> Silencing repetitive UFW IGMP 224.0.0.1 log spam in /etc/ufw/before.rules..."
+    python3 - <<'PY'
+from pathlib import Path
+
+p = Path('/etc/ufw/before.rules')
+text = p.read_text()
+rule = '# silently drop router IGMP all-hosts multicast queries to prevent journal spam\n-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP\n\nCOMMIT'
+filter_idx = text.find('*filter')
+if filter_idx != -1:
+    commit_idx = text.find('\nCOMMIT', filter_idx)
+    if commit_idx != -1:
+        text = text[:commit_idx] + '\n' + rule + text[commit_idx + len('\nCOMMIT'):]
+        p.write_text(text)
+PY
+    if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw.service; then
+        ufw reload >/dev/null || true
     fi
 fi
 
-if [ "$REMOVE_SHELLY" = true ] && pacman -Q shelly >/dev/null 2>&1; then
-    echo "==> Removing shelly..."
-    pacman -Rns --noconfirm shelly
-fi
-
+# 6. Optional maintenance
 if [ "$TRIM_PACCACHE" = true ]; then
-    echo "==> Trimming pacman cache to keep 2 recent versions (-k2) and 0 uninstalled (-uk0)..."
+    echo "==> Trimming pacman cache (-k2 / -ruk0)..."
     if [ -f /etc/conf.d/pacman-contrib ]; then
         if grep -q '^PACCACHE_ARGS=' /etc/conf.d/pacman-contrib; then
             sed -i -E 's/^PACCACHE_ARGS=.*/PACCACHE_ARGS="-k2"/' /etc/conf.d/pacman-contrib
@@ -349,10 +220,7 @@ if [ "$TRIM_PACCACHE" = true ]; then
             printf '\nPACCACHE_ARGS="-k2"\n' >> /etc/conf.d/pacman-contrib
         fi
     fi
-    if command -v paccache >/dev/null 2>&1; then
-        paccache -rk2 || true
-        paccache -ruk0 || true
-    fi
+    command -v paccache >/dev/null 2>&1 && { paccache -rk2 || true; paccache -ruk0 || true; }
 fi
 
 if [ "$ENABLE_ANANICY" = true ] && systemctl list-unit-files ananicy-cpp.service >/dev/null 2>&1; then
@@ -365,28 +233,9 @@ if [ "$ENABLE_BTRFS_SCRUB" = true ] && systemctl list-unit-files 'btrfs-scrub@.t
     systemctl enable --now btrfs-scrub@-.timer
 fi
 
-if [ "$REMOVE_ZSH" = true ]; then
-    ZSH_TO_REMOVE=()
-    for pkg in cachyos-zsh-config oh-my-zsh-git zsh-autosuggestions zsh-completions zsh-history-substring-search zsh-syntax-highlighting zsh-theme-powerlevel10k zsh; do
-        if pacman -Q "$pkg" >/dev/null 2>&1; then
-            ZSH_TO_REMOVE+=("$pkg")
-        fi
-    done
-    if [ "${#ZSH_TO_REMOVE[@]}" -gt 0 ]; then
-        echo "==> Removing unused Zsh stack: ${ZSH_TO_REMOVE[*]}"
-        pacman -Rns --noconfirm "${ZSH_TO_REMOVE[@]}"
-    fi
-fi
-
-# ------------------------------------------------------------------------------
-# 5. Summary & remaining manual pacnew files
-# ------------------------------------------------------------------------------
 echo ""
-echo "=== Remaining .pacnew/.pacsave files in /etc (left untouched for manual review) ==="
+echo "=== Remaining .pacnew/.pacsave files in /etc ==="
 find /etc -name '*.pacnew' -o -name '*.pacsave' 2>/dev/null | sort || true
 
 echo ""
-echo "Done! Next steps as normal user ($TARGET_USER):"
-echo "  1. Reboot (or restart Noctalia) to activate noctalia-greeter and cachyos-recovery."
-echo "  2. Once the new session starts, run: noctalia msg greeter-sync"
-echo "     (Noctalia only detects newly installed noctalia-greeter on startup.)"
+echo "Done! Reboot to activate noctalia-greeter and cachyos-recovery, then run: noctalia msg greeter-sync"

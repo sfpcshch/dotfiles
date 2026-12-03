@@ -24,7 +24,7 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --save
   ```
 
-* **Apply root-level CachyOS system hardening (Noctalia Greeter, NVIDIA sleep hooks, `systemd-oomd`, `cachyos-recovery`, TCP BBR + `tcp_mtu_probing`, Realtek `rtw89` Wi-Fi stability fix, UFW IGMP log filter):**
+* **Apply root-level CachyOS system hardening (Noctalia Greeter, NVIDIA sleep hooks, `systemd-oomd`, `cachyos-recovery`, TCP BBR + `tcp_mtu_probing`, `iwd` 5 GHz Wi-Fi, Realtek `rtw89` stability fix, UFW IGMP log filter):**
   ```fish
   sudo bash scripts/cachyos-system-setup.sh
   ```
@@ -129,7 +129,7 @@ umbriel msg cheatsheet-toggle
 noctalia msg theme-mode-toggle
 
 # Cycle to the next wallpaper:
-wallpaper-cycle.sh next
+wallpaper.sh next
 
 # Open Noctalia settings:
 noctalia msg settings-toggle
