@@ -102,7 +102,7 @@
     {
       "type": "battery",
       "key": "",
-      "format": "{capacity} {status}"
+      "format": "{capacity} {status~0,12}"
     },
     {
       "type": "custom",
