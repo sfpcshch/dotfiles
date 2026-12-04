@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 set -euo pipefail
-exec python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scripts/dot.py" "$@"
+exec python3 -B "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scripts/dot.py" "$@"

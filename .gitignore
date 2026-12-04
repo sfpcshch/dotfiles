@@ -12,3 +12,5 @@ config/fcitx5/conf/cached_layouts
 *.tmp*
 *~
 *.bak
+__pycache__/
+*.py[cod]
