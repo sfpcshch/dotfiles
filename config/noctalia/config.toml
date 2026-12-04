@@ -75,7 +75,6 @@ sort_by_usage = true
 
 [shell.window_switcher]
 mru = true
-style = "grid"
 
 [shell.panel]
 borders = false
