@@ -13,13 +13,11 @@ autostart = [
     "fcitx5 -d --disable xim,xcb",
     "wallpaper.sh boot",
 ]
-xwayland = true
-xwayland_xsettings = true
 show_cheatsheet = false
 focus_on_activate = true
 honor_restored_maximize = true
 
-# Base PATH, Browser, Qt, GTK (GSK_RENDERER=gl), and Fcitx5 vars come from ~/.config/environment.d/
+# Base PATH, Browser, Terminal, Qt, GTK (GSK_RENDERER=gl), and Fcitx5 vars live in ~/.config/environment.d/
 [environment]
 GDK_BACKEND = "wayland,x11,*"
 _JAVA_AWT_WM_NONREPARENTING = "1"
@@ -33,9 +31,6 @@ mode = "stacking"
 gap = 0
 extent_presets = [0.333, 0.5, 0.667]
 client_maximize = "edges"
-
-[layout.stacking]
-drop_zones = true
 
 [layout.scrolling]
 default_extent_fraction = 0.5
@@ -52,44 +47,22 @@ back_and_forth = true
 # Appearance — Sharp 0px Corners, Slim Titlebar, Native GPU Square Controls & Blur
 # ==============================================================================
 [appearance]
-prefer_no_csd = true
 border_width = 1
-outer_border_width = 0
 corner_radius = 0
 drag_opacity = 0.85
-opaque_fullscreen = true
 
 [appearance.blur]
-enabled = true
-optimized = true
-passes = 2
 radius = 3
-noise = 0.02
-brightness = 0.9
-contrast = 0.9
-saturation = 1.1
-
-[appearance.shadow]
-enabled = true
-softness = 10
-offset_x = 0
-offset_y = 2
 
 [appearance.title_bar]
 mode = "negotiated"
 height = 22
-font = "sans 10"
-title_align = "left"
-button_position = "right"
 buttons = ["minimize", "maximize", "close"]
 button_size = 12
-button_gap = 8
 button_padding = 5
 button_corner_radius = 0
-button_glyph = "hover"
 button_glyph_size = 6
 button_glyph_stroke = 1.4
-button_background = true
 
 [appearance.tab_bar]
 height = 22
@@ -97,34 +70,15 @@ gap = 0
 hide_when_single = true
 
 # ==============================================================================
-# Animations & Hot Corners
-# ==============================================================================
-[animation]
-enabled = true
-
-# Disable compositor layer animations so Noctalia handles its own bar/panel transitions cleanly
-[animation.layers]
-enabled = false
-
-# Disable top-left hot corner to avoid accidental Overview triggers on browser tabs
-[hot_corners.top_left]
-enabled = false
-
-# ==============================================================================
-# Input — Keyboard, Focus, Cursor, Touchpad & Mouse
+# Input — Keyboard, Cursor, Touchpad & Mouse
 # ==============================================================================
 [input.keyboard]
 numlock_toggle = true
 
-[input.focus]
-follows_mouse = "off"
-
 [input.cursor]
 theme = "Adwaita"
-size = 24
 
 [input.touchpad]
-tap = true
 tap_and_drag = true
 tap_button_map = "left_right_middle"
 click_method = "button_areas"
@@ -137,7 +91,6 @@ sensitivity = 0.0
 
 [input.mouse]
 natural_scroll = false
-sensitivity = 0.0
 
 # ==============================================================================
 # Keybinds — Complete Windows-style Ergonomics + Native Umbriel/Noctalia Actions
@@ -149,8 +102,8 @@ sensitivity = 0.0
 "Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 
 # Window Switcher (Alt+Tab via Noctalia native hold-switcher) & Overview (Win+Tab)
-"Alt+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }
-"Alt+Shift+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
+"Alt+Tab" = "spawn noctalia msg window-switcher hold"
+"Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse"
 "Mod+Tab" = { action = "overview-toggle", repeat = false }
 
 # Core Applications
@@ -272,9 +225,9 @@ sensitivity = 0.0
 blur = true
 blur_optimized = true
 
-# Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps
+# Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps & PWAs
 [[window_rule]]
-match.app_id = "^(org\\.telegram\\.desktop|[Tt]horium-browser.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
+match.app_id = "^(org\\.telegram\\.desktop|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
 title_bar = "off"
 
 # Hide borders and shadows automatically when maximized to screen edges (Win+Shift+M)

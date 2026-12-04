@@ -19,6 +19,11 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --no-pkg
   ```
 
+* **Preview normalized differences between `$HOME` and `~/dotfiles`:**
+  ```fish
+  ./install.sh --diff
+  ```
+
 * **Save running system configs back into the repository:**
   ```fish
   ./install.sh --save

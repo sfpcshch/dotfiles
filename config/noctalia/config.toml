@@ -61,13 +61,21 @@ corner_radius_scale = 0.0
 launch_apps_as_systemd_services = true
 polkit_agent = true
 settings_show_advanced = true
+setup_wizard_enabled = false
+umbriel_overview_close_on_launch_enabled = true
+umbriel_overview_type_to_launch_enabled = true
 
     [shell.greeter_sync]
     auto_sync = true
 
 [shell.launcher]
 app_grid = false
+fetch_exchange_rates = false
 sort_by_usage = true
+
+[shell.window_switcher]
+mru = true
+style = "grid"
 
 [shell.panel]
 borders = false

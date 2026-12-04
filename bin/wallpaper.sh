@@ -1,288 +1,266 @@
-#!/usr/bin/env bash
-# Unified Wallhaven wallpaper manager for Noctalia & Umbriel.
-# Usage: wallpaper.sh [boot|next|prev|info|refill|download-one]
+#!/usr/bin/env python3
+"""Unified Wallhaven wallpaper manager for Noctalia & Umbriel."""
 
-set -euo pipefail
+import fcntl
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
 
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/auto-wallpapers"
-POOL_DIR="$CACHE_DIR/pool"
-HISTORY_FILE="$CACHE_DIR/history.log"
-POS_FILE="$CACHE_DIR/history.pos"
-FETCH_LOCK="${XDG_RUNTIME_DIR:-/tmp}/wallpaper-fetch.lock"
-CYCLE_LOCK="${XDG_RUNTIME_DIR:-/tmp}/wallpaper-cycle.lock"
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "auto-wallpapers"
+POOL_DIR = CACHE_DIR / "pool"
+HISTORY_FILE = CACHE_DIR / "history.log"
+POS_FILE = CACHE_DIR / "history.pos"
+RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
+FETCH_LOCK = RUNTIME_DIR / "wallpaper-fetch.lock"
+CYCLE_LOCK = RUNTIME_DIR / "wallpaper-cycle.lock"
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 
-mkdir -p "$CACHE_DIR" "$POOL_DIR"
 
-API_KEY="${WALLHAVEN_API_KEY:-}"
-if [ -n "$API_KEY" ]; then
-    PURITY="111"
-    API_PARAM="&apikey=$API_KEY"
-else
-    PURITY="110"
-    API_PARAM=""
-fi
+def run_quiet(cmd: list[str], capture: bool = False) -> str:
+    res = subprocess.run(cmd, stdout=subprocess.PIPE if capture else subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
+    return res.stdout.strip() if capture and res.returncode == 0 else ""
 
-# Category filter: 100 = General only (exclude anime & people)
-CATEGORIES="${WALLHAVEN_CATEGORIES:-100}"
 
-download_single_to() {
-    local target_dir="$1"
-    local max_attempts=3
+def notify(title: str, body: str, icon: str = "", timeout_ms: int = 0) -> None:
+    cmd = ["notify-send"]
+    if icon:
+        cmd += ["-a", "Noctalia", "-i", icon]
+    cmd += [title, body]
+    if timeout_ms > 0:
+        cmd += ["-t", str(timeout_ms)]
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
-    for ((attempt = 1; attempt <= max_attempts; attempt++)); do
-        local page=$((RANDOM % 15 + 1))
-        local api_url="https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1y&atleast=1600x900&ratios=16x9,16x10,21x9&categories=${CATEGORIES}&purity=${PURITY}&page=${page}${API_PARAM}"
-        local response all_paths
 
-        response=$(curl -s -f --max-time 8 "$api_url" || true)
-        [ -n "$response" ] || { sleep 0.5; continue; }
+def list_images(directory: Path) -> list[Path]:
+    return [p for p in directory.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES]
 
-        all_paths=$(printf '%s' "$response" | jq -r '.data[] | select(.favorites >= 100 and .file_size <= 20971520) | .path' 2>/dev/null || true)
-        [ -n "$all_paths" ] || { sleep 0.5; continue; }
 
-        local candidates=()
-        while IFS= read -r url; do
-            [ -z "$url" ] || [ "$url" = "null" ] && continue
-            local name="${url##*/}"
-            if [ ! -f "$CACHE_DIR/$name" ] && [ ! -f "$POOL_DIR/$name" ]; then
-                candidates+=("$url")
-            fi
-        done <<< "$all_paths"
+def write_atomic(path: Path, text: str) -> None:
+    fd, tmp_name = tempfile.mkstemp(prefix=f"{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp_name, path)
+    except Exception:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
 
-        if [ ${#candidates[@]} -gt 0 ]; then
-            local chosen_idx=$((RANDOM % ${#candidates[@]}))
-            local img_url="${candidates[$chosen_idx]}"
-            local img_name="${img_url##*/}"
-            local dest="$target_dir/$img_name"
-            local tmp_dest="${dest}.tmp.$$"
 
-            if curl -s -f --max-time 25 -o "$tmp_dest" "$img_url" && [ -s "$tmp_dest" ]; then
-                mv "$tmp_dest" "$dest"
-                printf '%s\n' "$dest"
-                return 0
-            fi
-            rm -f "$tmp_dest"
-        fi
-        sleep 0.5
-    done
-    return 1
-}
+def download_single_to(target_dir: Path) -> Path | None:
+    import json
+    import urllib.request
 
-cleanup_cache() {
-    local max_files="${WALLHAVEN_MAX_FILES:-30}"
+    api_key = os.environ.get("WALLHAVEN_API_KEY", "")
+    purity = "111" if api_key else "110"
+    api_param = f"&apikey={api_key}" if api_key else ""
+    categories = os.environ.get("WALLHAVEN_CATEGORIES", "100")
+    headers = {"User-Agent": "Mozilla/5.0"}
 
-    shopt -s nullglob
-    local all_imgs=("$CACHE_DIR"/*.jpg "$CACHE_DIR"/*.png)
-    shopt -u nullglob
-    local count=${#all_imgs[@]}
-    [ "$count" -le "$max_files" ] && return 0
+    for _ in range(3):
+        page = random.randint(1, 15)
+        api_url = (
+            f"https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1y"
+            f"&atleast=1600x900&ratios=16x9,16x10,21x9&categories={categories}"
+            f"&purity={purity}&page={page}{api_param}"
+        )
+        try:
+            req = urllib.request.Request(api_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            time.sleep(0.5)
+            continue
 
-    local current_img
-    current_img=$(noctalia msg wallpaper-get 2>/dev/null || true)
+        candidates = [
+            item["path"]
+            for item in data.get("data", [])
+            if item.get("favorites", 0) >= 100
+            and item.get("file_size", 0) <= 20971520
+            and isinstance(item.get("path"), str)
+            and not (CACHE_DIR / Path(item["path"]).name).exists()
+            and not (POOL_DIR / Path(item["path"]).name).exists()
+        ]
+        if candidates:
+            img_url = random.choice(candidates)
+            dest = target_dir / Path(img_url).name
+            tmp_dest = target_dir / f"{dest.name}.tmp.{os.getpid()}"
+            try:
+                req = urllib.request.Request(img_url, headers=headers)
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    payload = resp.read()
+                if payload:
+                    tmp_dest.write_bytes(payload)
+                    tmp_dest.replace(dest)
+                    return dest
+            except Exception:
+                tmp_dest.unlink(missing_ok=True)
+        time.sleep(0.5)
+    return None
 
-    exec 201>"$CYCLE_LOCK"
-    flock 201
 
-    local to_remove=$((count - max_files))
-    local removed=0
-    local removed_files=()
+def cleanup_cache() -> None:
+    max_files = int(os.environ.get("WALLHAVEN_MAX_FILES", "30"))
+    all_imgs = list_images(CACHE_DIR)
+    if len(all_imgs) <= max_files:
+        return
 
-    while IFS= read -r old_file; do
-        [ "$removed" -ge "$to_remove" ] && break
-        [ -z "$old_file" ] && continue
-        [ "$old_file" = "$current_img" ] && continue
-        rm -f "$old_file"
-        removed_files+=("$old_file")
-        removed=$((removed + 1))
-    done < <(find "$CACHE_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" \) -printf "%T@ %p\n" 2>/dev/null | sort -n | cut -d' ' -f2- || true)
-
-    if [ ${#removed_files[@]} -gt 0 ] && [ -f "$HISTORY_FILE" ]; then
-        local tmp_pat tmp_hist
-        tmp_pat=$(mktemp "${HISTORY_FILE}.pat.XXXXXX")
-        tmp_hist=$(mktemp "${HISTORY_FILE}.tmp.XXXXXX")
-        printf '%s\n' "${removed_files[@]}" > "$tmp_pat"
-        grep -vxFf "$tmp_pat" "$HISTORY_FILE" > "$tmp_hist" || true
-        mv -f "$tmp_hist" "$HISTORY_FILE"
-        rm -f "$tmp_pat"
-    fi
-
-    if [ -f "$HISTORY_FILE" ] && [ -n "$current_img" ]; then
-        local new_pos tmp_pos
-        new_pos=$(grep -nxF "$current_img" "$HISTORY_FILE" | cut -d: -f1 | head -n 1 || true)
-        if [ -n "$new_pos" ]; then
-            tmp_pos=$(mktemp "${POS_FILE}.tmp.XXXXXX")
-            printf '%s\n' "$new_pos" > "$tmp_pos"
-            mv -f "$tmp_pos" "$POS_FILE"
-        fi
-    fi
-
-    flock -u 201 2>/dev/null || true
-    exec 201>&-
-}
-
-refill_pool() {
-    (
-        flock -n 200 || exit 0
-        local target_count=5
-
-        while true; do
-            shopt -s nullglob
-            local pool_files=("$POOL_DIR"/*.jpg "$POOL_DIR"/*.png)
-            shopt -u nullglob
-            [ "${#pool_files[@]}" -ge "$target_count" ] && break
-
-            if ! download_single_to "$POOL_DIR" >/dev/null 2>&1; then
-                sleep 2
+    current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
+    with CYCLE_LOCK.open("a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh, fcntl.LOCK_EX)
+        to_remove = len(all_imgs) - max_files
+        removed_set: set[str] = set()
+        for old_file in sorted(all_imgs, key=lambda p: p.stat().st_mtime):
+            if len(removed_set) >= to_remove:
                 break
-            fi
-            sleep 0.5
-        done
+            if str(old_file) == current_img:
+                continue
+            old_file.unlink(missing_ok=True)
+            removed_set.add(str(old_file))
 
-        cleanup_cache
-    ) 200>"$FETCH_LOCK"
-}
+        if removed_set and HISTORY_FILE.exists():
+            kept = [l for l in HISTORY_FILE.read_text(encoding="utf-8").splitlines() if l and l not in removed_set]
+            write_atomic(HISTORY_FILE, ("\n".join(kept) + "\n") if kept else "")
+            if current_img in kept:
+                write_atomic(POS_FILE, f"{kept.index(current_img) + 1}\n")
 
-cycle_wallpaper() {
-    local action="$1"
 
-    exec 201>"$CYCLE_LOCK"
-    flock 201 || exit 1
-
-    if [ ! -s "$HISTORY_FILE" ]; then
-        find "$CACHE_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" \) -printf "%T@ %p\n" 2>/dev/null \
-            | sort -n | cut -d' ' -f2- > "$HISTORY_FILE" || true
-
-        local init_total
-        init_total=$(wc -l < "$HISTORY_FILE" 2>/dev/null || echo 0)
-        if [ "$init_total" -gt 0 ]; then
-            local current_img cur_line=""
-            current_img=$(noctalia msg wallpaper-get 2>/dev/null || true)
-            if [ -n "$current_img" ]; then
-                cur_line=$(grep -nxF "$current_img" "$HISTORY_FILE" | cut -d: -f1 | head -n 1 || true)
-            fi
-            echo "${cur_line:-$init_total}" > "$POS_FILE"
-        else
-            echo "0" > "$POS_FILE"
-        fi
-    fi
-
-    local total pos=""
-    total=$(wc -l < "$HISTORY_FILE" 2>/dev/null || echo 0)
-    read -r pos < "$POS_FILE" 2>/dev/null || pos=""
-    if ! [[ "$pos" =~ ^[0-9]+$ ]] || [ "$pos" -lt 1 ]; then
-        pos="$total"
-    fi
-    if [ "$pos" -gt "$total" ] && [ "$total" -gt 0 ]; then
-        pos="$total"
-    fi
-
-    local target_wallpaper="" need_refill=false new_pos target_img
-
-    if [ "$action" = "prev" ]; then
-        new_pos=$((pos - 1))
-        while [ "$new_pos" -ge 1 ]; do
-            target_img=$(sed -n "${new_pos}p" "$HISTORY_FILE" || true)
-            if [ -n "$target_img" ] && [ -f "$target_img" ]; then
-                echo "$new_pos" > "$POS_FILE"
-                target_wallpaper="$target_img"
+def cmd_refill() -> None:
+    with FETCH_LOCK.open("a+", encoding="utf-8") as lock_fh:
+        try:
+            fcntl.flock(lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        while len(list_images(POOL_DIR)) < 5:
+            if not download_single_to(POOL_DIR):
+                time.sleep(2)
                 break
-            fi
-            new_pos=$((new_pos - 1))
-        done
-        if [ -z "$target_wallpaper" ]; then
-            notify-send "Wallpaper" "Already at the oldest wallpaper." >/dev/null 2>&1 || true
-        fi
-    elif [ "$action" = "next" ]; then
-        if [ "$pos" -lt "$total" ]; then
-            new_pos=$((pos + 1))
-            while [ "$new_pos" -le "$total" ]; do
-                target_img=$(sed -n "${new_pos}p" "$HISTORY_FILE" || true)
-                if [ -n "$target_img" ] && [ -f "$target_img" ]; then
-                    echo "$new_pos" > "$POS_FILE"
-                    target_wallpaper="$target_img"
+            time.sleep(0.5)
+        cleanup_cache()
+
+
+def cycle_wallpaper(action: str) -> None:
+    target: Path | None = None
+    need_refill = False
+
+    with CYCLE_LOCK.open("a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh, fcntl.LOCK_EX)
+
+        if not HISTORY_FILE.exists() or HISTORY_FILE.stat().st_size == 0:
+            imgs = sorted(list_images(CACHE_DIR), key=lambda p: p.stat().st_mtime)
+            lines = [str(p) for p in imgs]
+            HISTORY_FILE.write_text(("\n".join(lines) + "\n") if lines else "", encoding="utf-8")
+            if lines:
+                current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
+                pos = lines.index(current_img) + 1 if current_img in lines else len(lines)
+            else:
+                pos = 0
+            POS_FILE.write_text(f"{pos}\n", encoding="utf-8")
+
+        lines = [l for l in HISTORY_FILE.read_text(encoding="utf-8").splitlines() if l]
+        total = len(lines)
+        raw_pos = POS_FILE.read_text(encoding="utf-8").strip() if POS_FILE.exists() else ""
+        pos = int(raw_pos) if raw_pos.isdigit() and int(raw_pos) >= 1 else total
+        if total > 0 and pos > total:
+            pos = total
+
+        if action == "prev":
+            for idx in range(pos - 1, 0, -1):
+                candidate = Path(lines[idx - 1])
+                if candidate.is_file():
+                    POS_FILE.write_text(f"{idx}\n", encoding="utf-8")
+                    target = candidate
                     break
-                fi
-                new_pos=$((new_pos + 1))
-            done
-        fi
+            if not target:
+                notify("Wallpaper", "Already at the oldest wallpaper.")
 
-        if [ -z "$target_wallpaper" ]; then
-            shopt -s nullglob
-            local pool_files=("$POOL_DIR"/*.jpg "$POOL_DIR"/*.png)
-            shopt -u nullglob
+        elif action == "next":
+            for idx in range(pos + 1, total + 1):
+                candidate = Path(lines[idx - 1])
+                if candidate.is_file():
+                    POS_FILE.write_text(f"{idx}\n", encoding="utf-8")
+                    target = candidate
+                    break
 
-            if [ ${#pool_files[@]} -gt 0 ]; then
-                local new_img="${pool_files[0]}"
-                local dest="$CACHE_DIR/${new_img##*/}"
-                mv "$new_img" "$dest"
-                echo "$dest" >> "$HISTORY_FILE"
-                echo "$((total + 1))" > "$POS_FILE"
-                target_wallpaper="$dest"
-                need_refill=true
-            else
-                notify-send -a "Noctalia" -i preferences-desktop-wallpaper "Wallhaven" "Downloading new wallpaper..." -t 2500 >/dev/null 2>&1 || true
-                local dest=""
-                dest=$(download_single_to "$CACHE_DIR" 201>&- || true)
-                if [ -n "$dest" ] && [ -f "$dest" ]; then
-                    echo "$dest" >> "$HISTORY_FILE"
-                    echo "$((total + 1))" > "$POS_FILE"
-                    target_wallpaper="$dest"
-                    need_refill=true
-                else
-                    local fallback_img=""
-                    fallback_img=$(find "$CACHE_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" \) 2>/dev/null | shuf -n 1 || true)
-                    [ -n "$fallback_img" ] && [ -f "$fallback_img" ] && target_wallpaper="$fallback_img"
-                fi
-            fi
-        fi
-    fi
+            if not target:
+                pool_files = sorted(list_images(POOL_DIR))
+                if pool_files:
+                    dest = CACHE_DIR / pool_files[0].name
+                    pool_files[0].rename(dest)
+                    with HISTORY_FILE.open("a", encoding="utf-8") as hf:
+                        hf.write(f"{dest}\n")
+                    POS_FILE.write_text(f"{total + 1}\n", encoding="utf-8")
+                    target = dest
+                    need_refill = True
+                else:
+                    notify("Wallhaven", "Downloading new wallpaper...", icon="preferences-desktop-wallpaper", timeout_ms=2500)
+                    fcntl.flock(lock_fh, fcntl.LOCK_UN)
+                    dest = download_single_to(CACHE_DIR)
+                    fcntl.flock(lock_fh, fcntl.LOCK_EX)
+                    if dest and dest.is_file():
+                        with HISTORY_FILE.open("a", encoding="utf-8") as hf:
+                            hf.write(f"{dest}\n")
+                        POS_FILE.write_text(f"{total + 1}\n", encoding="utf-8")
+                        target = dest
+                        need_refill = True
+                    else:
+                        existing = list_images(CACHE_DIR)
+                        if existing:
+                            target = random.choice(existing)
 
-    flock -u 201 2>/dev/null || true
-    exec 201>&-
+    if target:
+        run_quiet(["noctalia", "msg", "wallpaper-set", str(target)])
+    if need_refill:
+        subprocess.Popen([str(Path(__file__).resolve()), "refill"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
-    if [ -n "$target_wallpaper" ]; then
-        noctalia msg wallpaper-set "$target_wallpaper" >/dev/null 2>&1 || true
-    fi
 
-    if [ "$need_refill" = true ]; then
-        "$0" refill >/dev/null 2>&1 &
-    fi
-}
-
-cmd_boot() {
-    local sock="${XDG_RUNTIME_DIR:-/run/user/$UID}/noctalia-${WAYLAND_DISPLAY:-wayland-0}.sock"
-    for ((i = 1; i <= 30; i++)); do
-        if [ -S "$sock" ] && noctalia msg status >/dev/null 2>&1; then
+def cmd_boot() -> None:
+    uid = os.getuid()
+    display = os.environ.get("WAYLAND_DISPLAY", "wayland-0")
+    sock = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{uid}") / f"noctalia-{display}.sock"
+    for _ in range(30):
+        if sock.is_socket() and subprocess.run(["noctalia", "msg", "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
             break
-        fi
-        sleep 0.1
-    done
+        time.sleep(0.1)
+    time.sleep(1)
+    cycle_wallpaper("next")
 
-    # Allow Noctalia's initial layer-shell surface to fully map before cycling
-    sleep 1
-    cycle_wallpaper next
-}
 
-cmd_info() {
-    local current_img basename_img
-    current_img=$(noctalia msg wallpaper-get 2>/dev/null || true)
-    basename_img="${current_img##*/}"
+def cmd_info() -> None:
+    current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
+    m = re.search(r"wallhaven-([a-zA-Z0-9]+)", Path(current_img).name)
+    if m:
+        subprocess.Popen(["xdg-open", f"https://wallhaven.cc/w/{m.group(1)}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    else:
+        notify("Wallpaper Source", "No online source found for this wallpaper.")
 
-    if [[ "$basename_img" =~ wallhaven-([a-zA-Z0-9]+) ]]; then
-        xdg-open "https://wallhaven.cc/w/${BASH_REMATCH[1]}" >/dev/null 2>&1 &
-    else
-        notify-send "Wallpaper Source" "No online source found for this wallpaper." >/dev/null 2>&1 || true
-    fi
-}
 
-case "${1:-boot}" in
-    boot)         cmd_boot ;;
-    next|prev)    cycle_wallpaper "$1" ;;
-    info)         cmd_info ;;
-    refill)       refill_pool ;;
-    download-one) download_single_to "$CACHE_DIR" ;;
-    *)
-        echo "Usage: $(basename "$0") [boot|next|prev|info|refill|download-one]" >&2
-        exit 1
-        ;;
-esac
+def main() -> int:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    POOL_DIR.mkdir(parents=True, exist_ok=True)
+
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "boot"
+    if cmd == "boot":
+        cmd_boot()
+    elif cmd in ("next", "prev"):
+        cycle_wallpaper(cmd)
+    elif cmd == "info":
+        cmd_info()
+    elif cmd == "refill":
+        cmd_refill()
+    elif cmd == "download-one":
+        dest = download_single_to(CACHE_DIR)
+        if dest:
+            print(dest)
+    else:
+        print(f"Usage: {Path(sys.argv[0]).name} [boot|next|prev|info|refill|download-one]", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
