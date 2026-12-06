@@ -55,6 +55,11 @@
       "format": "{pretty-name}"
     },
     {
+      "type": "terminal",
+      "key": "",
+      "format": "{pretty-name}"
+    },
+    {
       "type": "shell",
       "key": "",
       "format": "{pretty-name} {version}"
@@ -93,11 +98,6 @@
       "key": "󰋊",
       "folders": "/",
       "format": "{size-used~0,-1}/{size-total~0,-1} ({size-percentage})"
-    },
-    {
-      "type": "display",
-      "key": "󰍹",
-      "format": "{1}x{2} @ {3}Hz"
     },
     {
       "type": "battery",
