@@ -9,7 +9,6 @@ greetd
 alacritty
 antigravity
 luciole-git
-superfile
 qview
 mpv
 btop

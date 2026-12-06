@@ -39,7 +39,6 @@ PLAIN_FILES = [
     ("config/noctalia/templates/papirus-noctalia.env", ".config/noctalia/templates/papirus-noctalia.env"),
     ("config/noctalia/templates/umbriel-noctalia.toml", ".config/noctalia/templates/umbriel-noctalia.toml"),
     ("config/paru/paru.conf", ".config/paru/paru.conf"),
-    ("config/superfile/config.toml", ".config/superfile/config.toml"),
     ("config/umbriel/config.toml", ".config/umbriel/config.toml"),
     ("config/xdg-desktop-portal/portals.conf", ".config/xdg-desktop-portal/portals.conf"),
     ("config/xdg-desktop-portal/umbriel-portals.conf", ".config/xdg-desktop-portal/umbriel-portals.conf"),
@@ -344,7 +343,6 @@ def run_deploy(skip_pkg: bool) -> int:
         live_mime = mime_dst.read_text(encoding="utf-8") if mime_dst.is_file() else None
         mime_dst.write_text(merge_mimeapps_deploy(mime_src.read_text(encoding="utf-8"), live_mime), encoding="utf-8")
 
-    (HOME / ".config/superfile/theme").mkdir(parents=True, exist_ok=True)
     for script in ("noctalia-sync-folders.sh", "wallpaper.sh", "xdg-terminal-exec"):
         p = HOME / ".local/bin" / script
         if p.exists():

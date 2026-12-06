@@ -102,7 +102,7 @@ source = "wallpaper"
 
     [theme.templates]
     builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
-    community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship", "superfile" ]
+    community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
 
     [theme.templates.user.umbriel-theme]
     input_path = "~/.config/noctalia/templates/umbriel-noctalia.toml"
