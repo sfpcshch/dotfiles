@@ -109,9 +109,9 @@ natural_scroll = false
 # Core Applications
 "Mod+E" = { action = "spawn luciole", repeat = false }
 "Mod+B" = { action = "spawn thorium-browser", repeat = false }
-"Mod+Return" = { action = "spawn alacritty", repeat = false }
-"Ctrl+Alt+T" = { action = "spawn alacritty", repeat = false }
-"Ctrl+Shift+Escape" = { action = "spawn alacritty -e btop", repeat = false }
+"Mod+Return" = { action = "spawn ghostty", repeat = false }
+"Ctrl+Alt+T" = { action = "spawn ghostty", repeat = false }
+"Ctrl+Shift+Escape" = { action = "spawn ghostty -e btop", repeat = false }
 
 # Universal & Stacking-First Window Management (Priority: Stacking -> Scrolling -> Dwindle -> Master)
 "Mod+BackSlash" = { action = "workspace-set-layout toggle stacking scrolling", repeat = false }
@@ -220,7 +220,7 @@ natural_scroll = false
 # ==============================================================================
 # Window Rules
 # ==============================================================================
-# Lightweight cached wallpaper blur for translucent windows (e.g. Alacritty)
+# Lightweight cached wallpaper blur for translucent windows (e.g. Ghostty)
 [[window_rule]]
 blur = true
 blur_optimized = true

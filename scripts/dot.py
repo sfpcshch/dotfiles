@@ -21,7 +21,7 @@ PLAIN_FILES = [
     ("bin/noctalia-sync-folders.sh", ".local/bin/noctalia-sync-folders.sh"),
     ("bin/wallpaper.sh", ".local/bin/wallpaper.sh"),
     ("bin/xdg-terminal-exec", ".local/bin/xdg-terminal-exec"),
-    ("config/alacritty/alacritty.toml", ".config/alacritty/alacritty.toml"),
+    ("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty"),
     ("config/autostart/org.fcitx.Fcitx5.desktop", ".config/autostart/org.fcitx.Fcitx5.desktop"),
     ("config/btop/btop.conf", ".config/btop/btop.conf"),
     ("config/environment.d/10-desktop.conf", ".config/environment.d/10-desktop.conf"),
@@ -354,6 +354,8 @@ def run_deploy(skip_pkg: bool) -> int:
     for old_bin in ("wallpaper-auto.sh", "wallpaper-cycle.sh", "wallpaper-info.sh"):
         (HOME / ".local/bin" / old_bin).unlink(missing_ok=True)
     old_desktop = HOME / ".local/share/applications/arch-update.desktop"
+    for old_dir in (HOME / ".config/alacritty",):
+        shutil.rmtree(old_dir, ignore_errors=True)
     if old_desktop.is_file() and "Exec=alacritty -e arch-update" in old_desktop.read_text(encoding="utf-8"):
         old_desktop.unlink()
     old_profile = HOME / ".profile"

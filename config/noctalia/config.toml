@@ -101,7 +101,7 @@ mode = "dark"
 source = "wallpaper"
 
     [theme.templates]
-    builtin_ids = [ "alacritty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
+    builtin_ids = [ "ghostty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
     community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
 
     [theme.templates.user.umbriel-theme]
@@ -139,7 +139,7 @@ active_opacity = 1.0
 inactive_opacity = 1.0
 pinned_opacity = 0.65
 show_active_indicator = true
-pinned = [ "dev.noctalia.luciole", "cachyos-pi", "Alacritty", "org.telegram.desktop", "thorium-browser", "antigravity" ]
+pinned = [ "dev.noctalia.luciole", "cachyos-pi", "com.mitchellh.ghostty", "org.telegram.desktop", "thorium-browser", "antigravity" ]
 
 [location]
 auto_locate = false

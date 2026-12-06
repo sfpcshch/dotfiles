@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# XDG Terminal Execution Spec wrapper for Alacritty (supports --dir, --title, --app-id, --hold, --, -e)
+# XDG Terminal Execution Spec wrapper (Ghostty primary, supports --dir, --title, --app-id, --hold, --, -e)
 set -euo pipefail
 
 WORKDIR=""
@@ -57,11 +57,18 @@ done
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 export DISPLAY="${DISPLAY:-:0}"
 
-TERM_BIN="$(command -v alacritty || command -v foot || command -v kitty || command -v xterm || echo /usr/bin/alacritty)"
+TERM_BIN="$(command -v ghostty || command -v alacritty || command -v foot || command -v kitty || command -v xterm || echo /usr/bin/ghostty)"
 TERM_NAME="$(basename "$TERM_BIN")"
 
 TERM_ARGS=()
-if [ "$TERM_NAME" = "alacritty" ]; then
+if [ "$TERM_NAME" = "ghostty" ]; then
+    [ -n "$WORKDIR" ] && TERM_ARGS+=("--working-directory=$WORKDIR")
+    [ -n "$TITLE" ] && TERM_ARGS+=("--title=$TITLE")
+    if [[ "$APP_ID" =~ ^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*)+$ ]]; then
+        TERM_ARGS+=("--class=$APP_ID")
+    fi
+    [ "$HOLD" -eq 1 ] && TERM_ARGS+=("--wait-after-command=true")
+elif [ "$TERM_NAME" = "alacritty" ]; then
     [ -n "$WORKDIR" ] && TERM_ARGS+=(--working-directory "$WORKDIR")
     [ -n "$TITLE" ] && TERM_ARGS+=(--title "$TITLE")
     [ -n "$APP_ID" ] && TERM_ARGS+=(--class "$APP_ID")

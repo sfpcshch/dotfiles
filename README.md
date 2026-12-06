@@ -70,7 +70,7 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | :--- | :--- |
 | `Win + B` | Launch Web Browser (Thorium) |
 | `Win + E` | Open File Manager (Luciole) |
-| `Win + Enter` / `Ctrl + Alt + T` | Open Terminal (Alacritty) |
+| `Win + Enter` / `Ctrl + Alt + T` | Open Terminal (Ghostty) |
 | `Win + .` (Period) | Emoji Picker |
 | `Ctrl + Shift + Esc` | Open Process Manager (btop) |
 | `Win + Shift + S` / `Print` | Interactive region screenshot |

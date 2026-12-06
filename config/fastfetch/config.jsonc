@@ -94,6 +94,11 @@
       "format": "{used~0,-1}/{total~0,-1} ({percentage})"
     },
     {
+      "type": "swap",
+      "key": "󰓡",
+      "format": "{used~0,-1}/{total~0,-1} ({percentage})"
+    },
+    {
       "type": "disk",
       "key": "󰋊",
       "folders": "/",

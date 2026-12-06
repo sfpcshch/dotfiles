@@ -6,7 +6,7 @@ noctalia-greeter
 greetd
 
 # Core Desktop Applications
-alacritty
+ghostty
 antigravity
 luciole-git
 qview
