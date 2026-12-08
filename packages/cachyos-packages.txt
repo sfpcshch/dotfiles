@@ -8,7 +8,7 @@ greetd
 # Core Desktop Applications
 ghostty
 antigravity
-luciole-git
+luciole
 qview
 mpv
 btop
