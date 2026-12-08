@@ -23,6 +23,9 @@ GDK_BACKEND = "wayland,x11,*"
 _JAVA_AWT_WM_NONREPARENTING = "1"
 ELECTRON_OZONE_PLATFORM_HINT = "auto"
 
+[output.eDP-1]
+scale = 1.25
+
 # ==============================================================================
 # Layout — Stacking default with Seamless On-the-Fly Scrolling/Dwindle/Master
 # ==============================================================================
