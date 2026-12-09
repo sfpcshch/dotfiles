@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from datetime import datetime
 from pathlib import Path
 
@@ -303,6 +304,36 @@ def run_diff() -> int:
     return 0
 
 
+NOCTALIA_SHADOW_SECTIONS = {"bar.default", "theme.templates", "widget.launcher", "widget.taskbar"}
+
+
+def clean_noctalia_state() -> None:
+    state_dir = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+    settings_path = state_dir / "noctalia" / "settings.toml"
+    if not settings_path.is_file():
+        return
+    out: list[str] = []
+    skip = False
+    in_array = False
+    for raw in settings_path.read_text(encoding="utf-8").splitlines():
+        s = raw.strip()
+        if not in_array and s.startswith("[") and not s.startswith("[[") and s.endswith("]"):
+            sec = s[1:-1].strip()
+            skip = sec in NOCTALIA_SHADOW_SECTIONS
+        if not skip:
+            out.append(raw)
+        if not s.startswith("#") and "=" in s and not s.startswith("["):
+            rhs = s.split("=", 1)[1].strip()
+            if rhs.startswith("[") and not rhs.endswith("]"):
+                in_array = True
+        elif in_array and s == "]":
+            in_array = False
+    new_text = "\n".join(out).rstrip() + "\n"
+    tomllib.loads(new_text)
+    if new_text != settings_path.read_text(encoding="utf-8"):
+        settings_path.write_text(new_text, encoding="utf-8")
+
+
 def run_deploy(skip_pkg: bool) -> int:
     if not skip_pkg:
         install_packages()
@@ -361,6 +392,8 @@ def run_deploy(skip_pkg: bool) -> int:
     old_profile = HOME / ".profile"
     if old_profile.is_file() and old_profile.read_text(encoding="utf-8").startswith("# ~/.profile - User environment for POSIX login shells"):
         old_profile.unlink()
+
+    clean_noctalia_state()
 
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(HOME / ".local/share/applications")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
