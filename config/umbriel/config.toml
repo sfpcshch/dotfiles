@@ -230,7 +230,7 @@ blur_optimized = true
 
 # Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps & PWAs
 [[window_rule]]
-match.app_id = "^(org\\.telegram\\.desktop|com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
+match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
 title_bar = "off"
 
 # Hide borders and shadows automatically when maximized to screen edges (Win+Shift+M)

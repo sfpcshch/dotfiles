@@ -9,6 +9,7 @@ greetd
 ghostty
 thorium-browser-beta-avx2-bin
 equibop
+ayugram-desktop
 antigravity
 luciole
 qview

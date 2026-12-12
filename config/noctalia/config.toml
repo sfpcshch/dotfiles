@@ -91,7 +91,7 @@ source = "wallpaper"
 
     [theme.templates]
     builtin_ids = [ "umbriel", "ghostty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
-    community_ids = [ "antigravity", "telegram", "discord", "papirus-icons", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
+    community_ids = [ "antigravity", "discord", "papirus-icons", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
 
 [widget.Spacer]
 length = 10
@@ -122,7 +122,7 @@ pinned = [
     "dev.noctalia.luciole",
     "cachyos-pi",
     "com.mitchellh.ghostty",
-    "org.telegram.desktop",
+    "com.ayugram.desktop",
     "thorium-browser",
     "antigravity",
     "thorium-khmlcabibblfpfhmkfpaiblbijoggmaa-Default",

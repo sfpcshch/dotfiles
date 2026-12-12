@@ -19,8 +19,6 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache")
 BACKUP_ROOT = CACHE_DIR / "dotfiles-backup"
 
 PLAIN_FILES = [
-    ("applications/com.ayugram.desktop.desktop", ".local/share/applications/com.ayugram.desktop.desktop"),
-    ("applications/equibop.desktop", ".local/share/applications/equibop.desktop"),
     ("bin/wallpaper.sh", ".local/bin/wallpaper.sh"),
     ("bin/xdg-terminal-exec", ".local/bin/xdg-terminal-exec"),
     ("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty"),
