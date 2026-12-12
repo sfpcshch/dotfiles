@@ -101,18 +101,8 @@ mode = "dark"
 source = "wallpaper"
 
     [theme.templates]
-    builtin_ids = [ "ghostty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
-    community_ids = [ "antigravity", "telegram", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
-
-    [theme.templates.user.umbriel-theme]
-    input_path = "~/.config/noctalia/templates/umbriel-noctalia.toml"
-    output_path = "~/.config/umbriel/noctalia.toml"
-    post_hook = "bash -c '[ -n \"${UMBRIEL_SOCKET:-}\" ] && umbriel msg config-reload >/dev/null 2>&1 || true'"
-
-    [theme.templates.user.papirus-noctalia]
-    input_path = "~/.config/noctalia/templates/papirus-noctalia.env"
-    output_path = "~/.cache/noctalia/papirus-noctalia.env"
-    post_hook = "bash -c '\"$HOME/.local/bin/noctalia-sync-folders.sh\" >/dev/null 2>&1 || true'"
+    builtin_ids = [ "umbriel", "ghostty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
+    community_ids = [ "antigravity", "telegram", "discord", "papirus-icons", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
 
 [widget.Spacer]
 length = 10
@@ -147,7 +137,7 @@ pinned = [
     "thorium-browser",
     "antigravity",
     "thorium-khmlcabibblfpfhmkfpaiblbijoggmaa-Default",
-    "discord",
+    "equibop",
 ]
 
 [location]
