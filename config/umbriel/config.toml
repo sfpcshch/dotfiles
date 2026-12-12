@@ -60,7 +60,6 @@ radius = 3
 [appearance.title_bar]
 mode = "negotiated"
 height = 22
-buttons = ["minimize", "maximize", "close"]
 button_size = 12
 button_padding = 5
 button_corner_radius = 0
@@ -223,11 +222,6 @@ natural_scroll = false
 # ==============================================================================
 # Window Rules
 # ==============================================================================
-# Lightweight cached wallpaper blur for translucent windows (e.g. Ghostty)
-[[window_rule]]
-blur = true
-blur_optimized = true
-
 # Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps & PWAs
 [[window_rule]]
 match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
@@ -244,6 +238,8 @@ shadow = false
 match.app_id = "^dev\\.noctalia\\.Noctalia$"
 default_floating = true
 default_floating_size_px = { width = 1020, height = 800 }
+blur = true
+blur_optimized = false
 
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
@@ -270,7 +266,7 @@ default_pinned = true
 [[layer_rule]]
 match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|window-switcher|desktop-widget-[^\"]*)$"
 blur = true
-blur_ignore_alpha = 0.5
+blur_ignore_alpha = 0.1
 blur_popups = true
 
 [[layer_rule]]

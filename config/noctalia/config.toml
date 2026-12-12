@@ -1,6 +1,7 @@
 [bar.default]
 position = "bottom"
-background_opacity = 0.80
+background_opacity = 0.50
+concave_edge_corners = false
 center = [ "launcher", "Spacer_Launch", "taskbar" ]
 end = [
     "tray",
@@ -50,10 +51,12 @@ behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
     timeout = 900.0
 
 [shell]
+circular_avatar = false
 corner_radius_scale = 0.0
 launch_apps_as_systemd_services = true
 polkit_agent = true
 settings_show_advanced = true
+settings_window_translucent = true
 setup_wizard_enabled = false
 umbriel_overview_close_on_launch_enabled = true
 umbriel_overview_type_to_launch_enabled = true
@@ -70,9 +73,8 @@ sort_by_usage = true
 mru = true
 
 [shell.panel]
-borders = false
 shadow = true
-transparency_mode = "soft"
+transparency_mode = "glass"
 floating_offset = 0
 control_center_placement = "floating"
 control_center_position = "bottom_right"
@@ -162,8 +164,12 @@ length = 16
 type = "spacer"
 
 [notification]
+background_opacity = 0.65
 history_retention_hours = 72
 max_visible = 5
+
+[osd]
+background_opacity = 0.60
 
 [lockscreen]
 grace_period_seconds = 5

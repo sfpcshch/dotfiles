@@ -301,7 +301,15 @@ def run_diff() -> int:
     return 0
 
 
-NOCTALIA_SHADOW_SECTIONS = {"bar.default", "theme.templates", "widget.launcher", "widget.taskbar"}
+NOCTALIA_SHADOW_SECTIONS = {
+    "bar.default",
+    "notification",
+    "osd",
+    "shell.panel",
+    "theme.templates",
+    "widget.launcher",
+    "widget.taskbar",
+}
 
 
 def clean_noctalia_state() -> None:
