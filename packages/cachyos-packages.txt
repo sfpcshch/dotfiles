@@ -7,6 +7,8 @@ greetd
 
 # Core Desktop Applications
 ghostty
+thorium-browser-beta-avx2-bin
+equibop
 antigravity
 luciole
 qview
@@ -23,9 +25,12 @@ cachy-update
 adw-gtk-theme
 papirus-icon-theme
 adwaita-cursors
+cachyos-wallpapers
 qt6ct
 cachyos-recovery
 xdg-desktop-portal-gtk
+gvfs
+gvfs-mtp
 gnome-keyring
 
 # Vietnamese Input Method (Fcitx5)
@@ -40,6 +45,7 @@ fish
 starship
 
 # Fonts
+adwaita-fonts
 ttf-meslo-nerd
 noto-fonts
 noto-fonts-cjk

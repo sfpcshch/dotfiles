@@ -19,6 +19,8 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache")
 BACKUP_ROOT = CACHE_DIR / "dotfiles-backup"
 
 PLAIN_FILES = [
+    ("applications/com.ayugram.desktop.desktop", ".local/share/applications/com.ayugram.desktop.desktop"),
+    ("applications/equibop.desktop", ".local/share/applications/equibop.desktop"),
     ("bin/wallpaper.sh", ".local/bin/wallpaper.sh"),
     ("bin/xdg-terminal-exec", ".local/bin/xdg-terminal-exec"),
     ("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty"),
@@ -375,29 +377,6 @@ def run_deploy(skip_pkg: bool) -> int:
         p = HOME / ".local/bin" / script
         if p.exists():
             p.chmod(p.stat().st_mode | 0o111)
-
-    # Clean retired legacy files
-    for old_env in ("10-path.conf", "30-session.conf", "gtk.conf", "im.conf", "qt.conf"):
-        (HOME / ".config/environment.d" / old_env).unlink(missing_ok=True)
-    for old_bin in ("noctalia-sync-folders.sh", "wallpaper-auto.sh", "wallpaper-cycle.sh", "wallpaper-info.sh"):
-        (HOME / ".local/bin" / old_bin).unlink(missing_ok=True)
-    for old_tpl in (
-        HOME / ".config/noctalia/templates/umbriel-noctalia.toml",
-        HOME / ".config/noctalia/templates/papirus-noctalia.env",
-        HOME / ".cache/noctalia/papirus-noctalia.env",
-    ):
-        old_tpl.unlink(missing_ok=True)
-    old_tpl_dir = HOME / ".config/noctalia/templates"
-    if old_tpl_dir.is_dir() and not any(old_tpl_dir.iterdir()):
-        old_tpl_dir.rmdir()
-    old_desktop = HOME / ".local/share/applications/arch-update.desktop"
-    for old_dir in (HOME / ".config/alacritty", HOME / ".local/share/icons/Papirus-Noctalia"):
-        shutil.rmtree(old_dir, ignore_errors=True)
-    if old_desktop.is_file() and "Exec=alacritty -e arch-update" in old_desktop.read_text(encoding="utf-8"):
-        old_desktop.unlink()
-    old_profile = HOME / ".profile"
-    if old_profile.is_file() and old_profile.read_text(encoding="utf-8").startswith("# ~/.profile - User environment for POSIX login shells"):
-        old_profile.unlink()
 
     clean_noctalia_state()
 

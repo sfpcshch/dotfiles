@@ -21,10 +21,6 @@ end = [
 margin_edge = 0
 margin_ends = 0
 radius = 0
-radius_bottom_left = 0
-radius_bottom_right = 0
-radius_top_left = 0
-radius_top_right = 0
 start = []
 thickness = 32
 
@@ -53,9 +49,6 @@ behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
     lock_before_suspend = true
     timeout = 900.0
 
-[plugins]
-enabled = []
-
 [shell]
 corner_radius_scale = 0.0
 launch_apps_as_systemd_services = true
@@ -80,7 +73,6 @@ mru = true
 borders = false
 shadow = true
 transparency_mode = "soft"
-floating_layer = "overlay"
 floating_offset = 0
 control_center_placement = "floating"
 control_center_position = "bottom_right"
@@ -90,10 +82,7 @@ session_placement = "floating"
 session_position = "bottom_left"
 clipboard_placement = "floating"
 clipboard_position = "bottom_right"
-open_near_click_control_center = false
-open_near_click_launcher = false
 open_near_click_session = true
-open_near_click_clipboard = false
 
 [theme]
 builtin = "Noctalia"

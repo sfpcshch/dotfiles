@@ -57,7 +57,7 @@ done
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 export DISPLAY="${DISPLAY:-:0}"
 
-TERM_BIN="$(command -v ghostty || command -v alacritty || command -v foot || command -v kitty || command -v xterm || echo /usr/bin/ghostty)"
+TERM_BIN="$(command -v ghostty || command -v foot || command -v kitty || command -v xterm || echo /usr/bin/ghostty)"
 TERM_NAME="$(basename "$TERM_BIN")"
 
 TERM_ARGS=()
@@ -68,11 +68,6 @@ if [ "$TERM_NAME" = "ghostty" ]; then
         TERM_ARGS+=("--class=$APP_ID")
     fi
     [ "$HOLD" -eq 1 ] && TERM_ARGS+=("--wait-after-command=true")
-elif [ "$TERM_NAME" = "alacritty" ]; then
-    [ -n "$WORKDIR" ] && TERM_ARGS+=(--working-directory "$WORKDIR")
-    [ -n "$TITLE" ] && TERM_ARGS+=(--title "$TITLE")
-    [ -n "$APP_ID" ] && TERM_ARGS+=(--class "$APP_ID")
-    [ "$HOLD" -eq 1 ] && TERM_ARGS+=(--hold)
 fi
 
 if [ $# -gt 0 ]; then
