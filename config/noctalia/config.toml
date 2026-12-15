@@ -120,7 +120,7 @@ format = "{:%a %d %b •}"
 
 [widget.launcher]
 custom_image = "/usr/share/icons/hicolor/scalable/apps/org.cachyos.hello.svg"
-scale = 1.45
+scale = 1.05
 
 [widget.network]
 show_label = false
@@ -128,7 +128,7 @@ show_label = false
 [widget.taskbar]
 group_by_workspace = false
 item_spacing = 14
-icon_scale = 1.5
+icon_scale = 1.05
 active_opacity = 1.0
 inactive_opacity = 1.0
 pinned_opacity = 0.78
@@ -155,8 +155,9 @@ enabled = false
 
 [widget.tray]
 drawer = true
+detached_panel = true
 drawer_columns = 4
-drawer_item_size = 22
+drawer_item_size = 16
 pinned = [ "Antigravity", "Fcitx" ]
 
 [widget.show_desktop]
