@@ -116,7 +116,8 @@ class TestDotfiles(unittest.TestCase):
                 behaviors = parsed["idle"]["behavior"]
                 if mode == "ac":
                     self.assertEqual(behaviors["lock"]["timeout"], 900.0)
-                    self.assertFalse(behaviors["lock-and-suspend"]["enabled"])
+                    self.assertTrue(behaviors["lock-and-suspend"]["enabled"])
+                    self.assertEqual(behaviors["lock-and-suspend"]["timeout"], 5400.0)
                 else:
                     self.assertEqual(behaviors["lock"]["timeout"], 300.0)
                     self.assertTrue(behaviors["lock-and-suspend"]["enabled"])
