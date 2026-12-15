@@ -108,10 +108,35 @@ def write_atomic(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
+        os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, path)
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
         raise
+
+
+def apply_power_profile(mode: str) -> None:
+    profile = "balanced" if mode == "ac" else "power-saver"
+    if shutil.which("noctalia") and subprocess.run(
+        ["noctalia", "msg", "status"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    ).returncode == 0:
+        subprocess.run(
+            ["noctalia", "msg", "power-set", profile],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return
+    if shutil.which("powerprofilesctl"):
+        subprocess.run(
+            ["powerprofilesctl", "set", profile],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
 
 
 def main() -> int:
@@ -126,13 +151,15 @@ def main() -> int:
 
     write_atomic(target, desired)
 
-    if not no_reload and shutil.which("noctalia"):
-        subprocess.run(
-            ["noctalia", "msg", "config-reload"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
+    if not no_reload:
+        if shutil.which("noctalia"):
+            subprocess.run(
+                ["noctalia", "msg", "config-reload"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+        apply_power_profile(mode)
     return 0
 
 

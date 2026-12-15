@@ -128,13 +128,14 @@ def transform_qt6ct_save(live_text: str, _: str | None) -> str:
     return re.sub(rf"^color_scheme_path={re.escape(str(HOME))}/", "color_scheme_path=__HOME__/", live_text, flags=re.M)
 
 
-def write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str, mode: int = 0o644) -> None:
     """Write text atomically to path using a temp file in the same directory."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
+        os.chmod(tmp_name, mode)
         os.replace(tmp_name, path)
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
@@ -506,12 +507,23 @@ def find_noctalia_shadow_diffs(repo_cfg: dict[str, object], state_cfg: dict[str,
     return diffs
 
 
-def check_noctalia_shadows() -> list[tuple[str, object, object]]:
+def _managed_noctalia_cfg() -> dict[str, object]:
     repo_path = ROOT / "config/noctalia/config.toml"
+    cfg = tomllib.loads(repo_path.read_text(encoding="utf-8")) if repo_path.is_file() else {}
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+    idle_override = config_home / "noctalia" / "zz-power-idle.toml"
+    if idle_override.is_file():
+        idle_data = tomllib.loads(idle_override.read_text(encoding="utf-8"))
+        if isinstance(idle_data.get("idle"), dict):
+            cfg["idle"] = idle_data["idle"]
+    return cfg
+
+
+def check_noctalia_shadows() -> list[tuple[str, object, object]]:
     state_path = _noctalia_state_path()
-    if not repo_path.is_file() or not state_path.is_file():
+    if not (ROOT / "config/noctalia/config.toml").is_file() or not state_path.is_file():
         return []
-    repo_cfg = tomllib.loads(repo_path.read_text(encoding="utf-8"))
+    repo_cfg = _managed_noctalia_cfg()
     state_cfg = tomllib.loads(state_path.read_text(encoding="utf-8"))
     return find_noctalia_shadow_diffs(repo_cfg, state_cfg)
 
@@ -544,7 +556,7 @@ def clean_noctalia_state() -> None:
     if not repo_path.is_file() or not settings_path.is_file():
         return
 
-    repo_cfg = tomllib.loads(repo_path.read_text(encoding="utf-8"))
+    repo_cfg = _managed_noctalia_cfg()
     original_text = settings_path.read_text(encoding="utf-8")
     state_cfg = tomllib.loads(original_text)
 
@@ -552,6 +564,10 @@ def clean_noctalia_state() -> None:
     for path in collect_leaf_paths(repo_cfg):
         if _delete_leaf_path(state_cfg, path):
             changed = True
+
+    if "idle" in state_cfg:
+        del state_cfg["idle"]
+        changed = True
 
     if isinstance(repo_cfg.get("theme"), dict) and repo_cfg["theme"].get("source") == "wallpaper":
         if isinstance(state_cfg.get("theme"), dict) and "community_palette" in state_cfg["theme"]:
@@ -661,6 +677,13 @@ def run_deploy(skip_pkg: bool) -> int:
 
     if shutil.which("systemctl"):
         subprocess.run(["systemctl", "--user", "enable", "arch-update.timer"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    if shutil.which("busctl"):
+        subprocess.run(
+            ["busctl", "--user", "call", "org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1", "ReloadAddonConfig", "s", "classicui"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
 
     print("==> Validating and reloading live desktop...")
     had_error = False

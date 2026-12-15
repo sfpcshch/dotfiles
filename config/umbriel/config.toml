@@ -79,6 +79,7 @@ numlock_toggle = true
 
 [input.cursor]
 theme = "Adwaita"
+hide_when_typing = true
 
 [input.touchpad]
 tap_and_drag = true

@@ -36,3 +36,5 @@ application/xml=thorium-browser.desktop
 x-scheme-handler/ftp=thorium-browser.desktop
 x-scheme-handler/chromium=thorium-browser.desktop
 x-scheme-handler/discord=equibop.desktop
+x-scheme-handler/tg=com.ayugram.desktop.desktop
+x-scheme-handler/tonsite=com.ayugram.desktop.desktop
