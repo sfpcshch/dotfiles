@@ -95,7 +95,7 @@ sensitivity = 0.0
 natural_scroll = false
 
 # ==============================================================================
-# Keybinds — Complete Windows-style Ergonomics + Native Umbriel/Noctalia Actions
+# Keybinds — Windows-style Ergonomics + Native Umbriel/Noctalia Actions
 # ==============================================================================
 [keybinds]
 
@@ -196,6 +196,8 @@ natural_scroll = false
 "Mod+Period" = { action = "spawn noctalia msg panel-toggle launcher /emo", repeat = false }
 "Mod+I" = { action = "spawn noctalia msg settings-toggle", repeat = false }
 "Mod+Shift+P" = { action = "spawn noctalia msg power-cycle", repeat = false }
+"Mod+Shift+C" = { action = "spawn noctalia msg color-pick", repeat = false }
+"Mod+Alt+N" = { action = "spawn noctalia msg nightlight-toggle", repeat = false }
 
 # Wallpaper controls
 "Mod+W" = { action = "spawn wallpaper.sh next", repeat = false }
@@ -206,6 +208,7 @@ natural_scroll = false
 "Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region", repeat = false }
 "Mod+Shift+A" = { action = "spawn noctalia msg screenshot-annotate", repeat = false }
 "Print" = { action = "spawn noctalia msg screenshot-region", repeat = false }
+"Alt+Print" = { action = "spawn noctalia msg screenshot-window", repeat = false }
 "Shift+Print" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
 
 # Fn Keys: Brightness, Volume, Mic & Media (work even while locked)

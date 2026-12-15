@@ -168,6 +168,7 @@ sysctl --system >/dev/null 2>&1 || true
 if command -v iwctl >/dev/null 2>&1 || [ -x /usr/lib/iwd/iwd ]; then
     echo "==> Configuring NetworkManager + iwd Set-and-Forget Wi-Fi..."
     install -d -m 755 /etc/NetworkManager/conf.d /etc/iwd
+    [ -f /etc/NetworkManager/conf.d/wifi-backend.conf ] && [ ! -f /etc/NetworkManager/conf.d/wifi-backend.conf.bak.cachyos-setup ] && cp -a /etc/NetworkManager/conf.d/wifi-backend.conf /etc/NetworkManager/conf.d/wifi-backend.conf.bak.cachyos-setup
     cat <<'EOF' > /etc/NetworkManager/conf.d/wifi-backend.conf
 [main]
 iwd-config-path=auto
@@ -178,6 +179,7 @@ wifi.backend=iwd
 [connection]
 wifi.powersave=2
 EOF
+    [ -f /etc/iwd/main.conf ] && [ ! -f /etc/iwd/main.conf.bak.cachyos-setup ] && cp -a /etc/iwd/main.conf /etc/iwd/main.conf.bak.cachyos-setup
     cat <<'EOF' > /etc/iwd/main.conf
 [General]
 ControlPortOverNL80211=true

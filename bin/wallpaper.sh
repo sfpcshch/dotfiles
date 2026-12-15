@@ -143,7 +143,7 @@ def cmd_refill() -> None:
         cleanup_cache()
 
 
-def cycle_wallpaper(action: str) -> None:
+def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> None:
     target: Path | None = None
     need_refill = False
 
@@ -197,20 +197,28 @@ def cycle_wallpaper(action: str) -> None:
                     target = dest
                     need_refill = True
                 else:
-                    notify("Wallhaven", "Downloading new wallpaper...", icon="preferences-desktop-wallpaper", timeout_ms=2500)
-                    fcntl.flock(lock_fh, fcntl.LOCK_UN)
-                    dest = download_single_to(CACHE_DIR)
-                    fcntl.flock(lock_fh, fcntl.LOCK_EX)
-                    if dest and dest.is_file():
-                        with HISTORY_FILE.open("a", encoding="utf-8") as hf:
-                            hf.write(f"{dest}\n")
-                        POS_FILE.write_text(f"{total + 1}\n", encoding="utf-8")
-                        target = dest
-                        need_refill = True
-                    else:
+                    if not allow_sync_download:
                         existing = list_images(CACHE_DIR)
                         if existing:
-                            target = random.choice(existing)
+                            current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
+                            candidates = [p for p in existing if str(p) != current_img] or existing
+                            target = random.choice(candidates)
+                            need_refill = True
+                    if not target:
+                        notify("Wallhaven", "Downloading new wallpaper...", icon="preferences-desktop-wallpaper", timeout_ms=2500)
+                        fcntl.flock(lock_fh, fcntl.LOCK_UN)
+                        dest = download_single_to(CACHE_DIR)
+                        fcntl.flock(lock_fh, fcntl.LOCK_EX)
+                        if dest and dest.is_file():
+                            with HISTORY_FILE.open("a", encoding="utf-8") as hf:
+                                hf.write(f"{dest}\n")
+                            POS_FILE.write_text(f"{total + 1}\n", encoding="utf-8")
+                            target = dest
+                            need_refill = True
+                        else:
+                            existing = list_images(CACHE_DIR)
+                            if existing:
+                                target = random.choice(existing)
 
     if target:
         run_quiet(["noctalia", "msg", "wallpaper-set", str(target)])
@@ -227,7 +235,7 @@ def cmd_boot() -> None:
             break
         time.sleep(0.1)
     time.sleep(1)
-    cycle_wallpaper("next")
+    cycle_wallpaper("next", allow_sync_download=False)
 
 
 def cmd_info() -> None:

@@ -29,6 +29,7 @@ adwaita-cursors
 cachyos-wallpapers
 qt6ct
 cachyos-recovery
+xdg-desktop-portal
 xdg-desktop-portal-gtk
 gvfs
 gvfs-mtp
@@ -53,6 +54,9 @@ noto-fonts-cjk
 noto-fonts-emoji
 
 # Wayland Utilities, Networking & Media
+python
+paru
+xdg-utils
 iwd
 wl-clipboard
 xorg-xwayland

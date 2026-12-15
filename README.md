@@ -6,7 +6,7 @@ A sharp-square (`0px`), minimal CachyOS Wayland desktop configuration powered by
 
 ## 🚀 Quick Start
 
-Run this one-liner in your terminal (`fish` / POSIX shell compatible) to clone and install:
+Run this one-liner in your terminal (`fish` / POSIX shell compatible; requires `git` and `python`, plus `paru` for AUR packages on non-CachyOS Arch) to clone and install:
 
 ```fish
 git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles && ./install.sh
@@ -19,12 +19,12 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --no-pkg
   ```
 
-* **Preview normalized differences between `$HOME` and `~/dotfiles`:**
+* **Preview normalized differences between `$HOME` and `~/dotfiles` (including Noctalia `settings.toml` shadow overrides; exits `1` on drift):**
   ```fish
   ./install.sh --diff
   ```
 
-* **Save running system configs back into the repository:**
+* **Save running system configs back into the repository (merges new `mimeapps.list` associations while filtering ephemeral `userapp-*` entries, and warns on Noctalia GUI shadow overrides):**
   ```fish
   ./install.sh --save
   ```
@@ -47,7 +47,7 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | Shortcut | Action |
 | :--- | :--- |
 | `Win` / `Win + Space` | Toggle Noctalia App Launcher |
-| `Win + Tab` / `Alt + Tab` | Workspace Overview (`1..9` quick jump) / Noctalia Window Switcher |
+| `Win + Tab` / `Alt + Tab` / `Alt + Shift + Tab` | Workspace Overview (`1..9` quick jump) / Noctalia Window Switcher (forward/reverse) |
 | `Win + Arrows` | Focus window in direction (`left/right/up/down`) |
 | `Win + Shift + Arrows` | Move window to edge (`left/right/up/down`) |
 | `Win + Alt + Arrows` / `Win + Alt + BackSpace` | Snap window to half (`left/right/top/bottom`) / clear snap region |
@@ -74,6 +74,7 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | `Win + .` (Period) | Emoji Picker |
 | `Ctrl + Shift + Esc` | Open Process Manager (btop) |
 | `Win + Shift + S` / `Print` | Interactive region screenshot |
+| `Alt + Print` | Focused window screenshot |
 | `Win + Shift + A` / `Shift + Print` | Screenshot annotation / Fullscreen screenshot |
 
 #### 3. System & Shell (Noctalia)
@@ -85,6 +86,8 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | `Win + C` | Toggle Caffeine (Keep screen awake) |
 | `Win + I` | Toggle System Settings & Theme configuration |
 | `Win + Shift + P` | Cycle power profiles (`performance` / `balanced` / `power-saver`) |
+| `Win + Shift + C` | Screen color picker (copy hex value) |
+| `Win + Alt + N` | Toggle Night Light schedule |
 | `Win + A` | Quick Settings & Control Center |
 | `Win + N` | Notification Center |
 | `Win + V` | Clipboard History Manager |
@@ -109,7 +112,8 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | Shortcut | Action |
 | :--- | :--- |
 | `Win + Shift + \` | Toggle `dwindle ↔ master` layout |
-| `Win + Wheel` / `Win + Middle Click` | Scroll horizontal strip / pan `scrolling` layout by mouse |
+| `Win + Wheel` | Focus left/right window |
+| `Win + Middle Click` | Pan `scrolling` layout by mouse |
 | `Win + T` | Toggle floating / tiled |
 | `Win + R` / `Win + -` / `Win + =` | Cycle width presets (`1/3`, `1/2`, `2/3`) / adjust extent (`±5%`) |
 | `Win + [` / `Win + ]` | Consume or expel window across columns |
@@ -139,3 +143,8 @@ wallpaper.sh next
 # Open Noctalia settings:
 noctalia msg settings-toggle
 ```
+
+### Behavior Notes
+
+* **Boot wallpaper & Monet palette:** `wallpaper.sh boot` automatically advances to the next wallpaper on login/boot using the local pool/cache (without blocking boot if offline) and refreshes the Noctalia Monet palette.
+* **AC vs Battery idle policy:** `power-idle.sh` generates `~/.config/noctalia/zz-power-idle.toml` via Noctalia's `started` and battery hooks — on **AC** it locks and turns off the screen after 15 minutes (`900s`/`905s`) and **never suspends**; on **Battery** it locks at 5 minutes (`300s`), turns off the screen at `305s`, and suspends at 15 minutes (`900s`).
