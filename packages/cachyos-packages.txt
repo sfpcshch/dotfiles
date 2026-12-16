@@ -27,7 +27,7 @@ adw-gtk-theme
 papirus-icon-theme
 adwaita-cursors
 cachyos-wallpapers
-cosmic-sound-theme
+macos-sequoia-sound-theme
 qt6ct
 cachyos-recovery
 xdg-desktop-portal
