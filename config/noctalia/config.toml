@@ -86,6 +86,7 @@ started = [ "power-idle.sh" ]
 battery_plugged = [ "power-idle.sh" ]
 battery_charging = [ "power-idle.sh" ]
 battery_discharging = [ "power-idle.sh" ]
+bluetooth_disabled = [ "rfkill block bluetooth" ]
 
 [widget.Spacer]
 length = 6
