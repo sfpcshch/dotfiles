@@ -26,6 +26,7 @@ PLAIN_FILES = [
     ("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty"),
     ("config/autostart/org.fcitx.Fcitx5.desktop", ".config/autostart/org.fcitx.Fcitx5.desktop"),
     ("config/btop/btop.conf", ".config/btop/btop.conf"),
+    ("config/clak/config.toml", ".config/clak/config.toml"),
     ("config/environment.d/10-desktop.conf", ".config/environment.d/10-desktop.conf"),
     ("config/fcitx5/profile", ".config/fcitx5/profile"),
     ("config/fcitx5/conf/classicui.conf", ".config/fcitx5/conf/classicui.conf"),
@@ -47,7 +48,6 @@ PLAIN_FILES = [
 
 FCITX_STRIPPED = [
     ("config/fcitx5/config", ".config/fcitx5/config"),
-    ("config/fcitx5/conf/lotus.conf", ".config/fcitx5/conf/lotus.conf"),
 ]
 
 STARSHIP_PAT = re.compile(
@@ -288,7 +288,6 @@ def merge_mimeapps_deploy(repo_text: str, live_text: str | None) -> str:
 
 SAVE_TRANSFORMS = {
     "config/fcitx5/config": lambda live, _: strip_ini_comments(live),
-    "config/fcitx5/conf/lotus.conf": lambda live, _: strip_ini_comments(live),
     "config/fastfetch/config.jsonc": transform_fastfetch_save,
     "config/starship.toml": transform_starship_save,
     "config/qt6ct/qt6ct.conf": transform_qt6ct_save,

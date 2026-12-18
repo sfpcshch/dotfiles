@@ -156,6 +156,11 @@ options rtw89_pci disable_aspm_l1=y disable_aspm_l1ss=y disable_clkreq=y
 EOF
 fi
 
+if getent group input >/dev/null 2>&1 && ! id -nG "$TARGET_USER" | tr ' ' '\n' | grep -qx input; then
+    echo "==> Adding $TARGET_USER to input group (Clak mouse tracking)..."
+    usermod -aG input "$TARGET_USER"
+fi
+
 # 5. Network & firewall hardening
 echo "==> Ensuring /etc/sysctl.d/99-bbr.conf (BBR + FQ + tcp_mtu_probing=1)..."
 cat <<'EOF' > /etc/sysctl.d/99-bbr.conf

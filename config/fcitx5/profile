@@ -4,20 +4,13 @@ Name=Default
 # Layout
 Default Layout=us
 # Default Input Method
-DefaultIM=lotus
+DefaultIM=clak
 
 [Groups/0/Items/0]
 # Name
-Name=keyboard-us
-# Layout
-# Layout=
-
-[Groups/0/Items/1]
-# Name
-Name=lotus
+Name=clak
 # Layout
 # Layout=
 
 [GroupOrder]
 0=Default
-
