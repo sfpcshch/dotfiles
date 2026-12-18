@@ -36,12 +36,11 @@ gvfs
 gvfs-mtp
 gnome-keyring
 
-# Vietnamese Input Method (Fcitx5)
+# Input Method Framework (Fcitx5)
 fcitx5
 fcitx5-configtool
 fcitx5-gtk
 fcitx5-qt
-clak-bin
 
 # Shell & Prompt
 fish
