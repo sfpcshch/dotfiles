@@ -1,4 +1,6 @@
-source /usr/share/cachyos-fish-config/cachyos-config.fish
+if test -f /usr/share/cachyos-fish-config/cachyos-config.fish
+    source /usr/share/cachyos-fish-config/cachyos-config.fish
+end
 
 # Login PATH (start-umbriel runs `fish -l` and imports this into systemd)
 fish_add_path -p "$HOME/.local/bin"

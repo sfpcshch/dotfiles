@@ -304,6 +304,18 @@ ALL_PAIRS = (
 )
 
 
+def _split_repo_and_aur(missing: list[str]) -> tuple[list[str], list[str]]:
+    res = subprocess.run(["pacman", "-Slq"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    sync_pkgs = set(res.stdout.splitlines()) if res.returncode == 0 else set()
+    repo, aur = [], []
+    for p in missing:
+        if p in sync_pkgs or subprocess.run(["pacman", "-Si", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            repo.append(p)
+        else:
+            aur.append(p)
+    return repo, aur
+
+
 def install_packages() -> None:
     os_rel = {}
     if Path("/etc/os-release").is_file():
@@ -329,17 +341,25 @@ def install_packages() -> None:
         print("✓ All required software packages are installed!")
         return
 
-    print("==> Installing missing packages:", " ".join(missing))
-    for helper in ("paru", "yay"):
-        if shutil.which(helper):
-            subprocess.run([helper, "-S", "--needed", "--noconfirm", *missing], check=True)
-            return
-    repo = [p for p in missing if subprocess.run(["pacman", "-Si", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0]
-    aur = [p for p in missing if p not in repo]
+    repo, aur = _split_repo_and_aur(missing)
     if repo:
+        print("==> Installing official repository packages:", " ".join(repo))
         subprocess.run(["sudo", "pacman", "-S", "--needed", "--noconfirm", *repo], check=True)
     if aur:
-        print("Note: Install AUR packages manually:", " ".join(aur))
+        helper = next((h for h in ("paru", "yay") if shutil.which(h)), None)
+        if helper:
+            print("==> Installing AUR packages (best-effort):", " ".join(aur))
+            failed_aur: list[str] = []
+            for pkg in aur:
+                if subprocess.run([helper, "-S", "--needed", "--noconfirm", pkg], check=False).returncode != 0:
+                    failed_aur.append(pkg)
+            if failed_aur:
+                print(
+                    f"WARNING: Failed to install AUR package(s): {' '.join(failed_aur)} (continuing config deployment)",
+                    file=sys.stderr,
+                )
+        else:
+            print("Note: Install AUR packages manually:", " ".join(aur))
 
 
 def run_save() -> int:
