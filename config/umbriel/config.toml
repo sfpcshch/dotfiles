@@ -219,7 +219,7 @@ natural_scroll = false
 # ==============================================================================
 # Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps & PWAs
 [[window_rule]]
-match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity.*|[Ee]quibop)$"
+match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity.*)$"
 title_bar = "off"
 
 # Hide borders and shadows automatically when maximized to screen edges (Win+Shift+M)
