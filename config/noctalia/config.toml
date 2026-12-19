@@ -19,7 +19,6 @@ end = [
     "Spacer",
     "show_desktop"
 ]
-margin_edge = 0
 margin_ends = 0
 padding = 6
 radius = 0
@@ -36,7 +35,6 @@ circular_avatar = false
 corner_radius_scale = 0.0
 launch_apps_as_systemd_services = true
 polkit_agent = true
-settings_show_advanced = true
 settings_window_translucent = true
 setup_wizard_enabled = false
 umbriel_overview_close_on_launch_enabled = true
@@ -46,29 +44,23 @@ umbriel_overview_type_to_launch_enabled = true
     auto_sync = true
 
 [shell.launcher]
-app_grid = false
 fetch_exchange_rates = false
-sort_by_usage = true
 
 [shell.window_switcher]
 mru = true
 
 [shell.panel]
-shadow = true
 transparency_mode = "glass"
 floating_offset = 0
 control_center_placement = "floating"
 control_center_position = "bottom_right"
-launcher_placement = "floating"
 launcher_position = "bottom_center"
 session_placement = "floating"
 session_position = "bottom_left"
-clipboard_placement = "floating"
 clipboard_position = "bottom_right"
 open_near_click_session = true
 
 [theme]
-builtin = "Noctalia"
 mode = "dark"
 source = "wallpaper"
 wallpaper_scheme = "m3-tonal-spot"
@@ -125,7 +117,6 @@ pinned = [
 ]
 
 [location]
-auto_locate = false
 custom_schedule = true
 sunrise = "06:00"
 sunset = "18:30"
@@ -171,8 +162,6 @@ grace_period_seconds = 5
 
 [nightlight]
 enabled = true
-temperature_day = 6500
-temperature_night = 4000
 
 [audio]
 sound_theme = "macos-sequoia"

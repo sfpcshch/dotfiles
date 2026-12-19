@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate Noctalia AC/Battery idle overrides (~/.config/noctalia/zz-power-idle.toml)."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -139,6 +140,48 @@ def apply_power_profile(mode: str) -> None:
         )
 
 
+def apply_refresh_rate(mode: str) -> None:
+    if not shutil.which("wlr-randr"):
+        return
+    res = subprocess.run(
+        ["wlr-randr", "--json"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0 or not res.stdout.strip():
+        return
+    try:
+        outputs = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return
+    for output in outputs:
+        name = output.get("name", "")
+        if not name.startswith("eDP-") or not output.get("enabled"):
+            continue
+        modes = output.get("modes") or []
+        current = next((m for m in modes if m.get("current")), None)
+        if not current:
+            continue
+        width, height = current.get("width"), current.get("height")
+        same_res = [m for m in modes if m.get("width") == width and m.get("height") == height and m.get("refresh")]
+        if not same_res:
+            continue
+        if mode == "ac":
+            chosen = max(same_res, key=lambda m: m["refresh"])
+        else:
+            at_least_59 = [m for m in same_res if m["refresh"] >= 59.0]
+            chosen = min(at_least_59 or same_res, key=lambda m: m["refresh"])
+        if abs(chosen["refresh"] - current["refresh"]) > 1.0:
+            subprocess.run(
+                ["wlr-randr", "--output", name, "--mode", f"{width}x{height}@{chosen['refresh']:.3f}Hz"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+
+
 def main() -> int:
     no_reload = "--no-reload" in sys.argv[1:]
     target = Path(os.environ.get("POWER_IDLE_TARGET_PATH") or DEFAULT_TARGET)
@@ -160,6 +203,7 @@ def main() -> int:
                 check=False,
             )
         apply_power_profile(mode)
+        apply_refresh_rate(mode)
     return 0
 
 

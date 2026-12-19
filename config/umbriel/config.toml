@@ -32,7 +32,6 @@ scale = 1.25
 [layout]
 mode = "stacking"
 gap = 0
-extent_presets = [0.333, 0.5, 0.667]
 client_maximize = "edges"
 
 [layout.scrolling]
@@ -52,23 +51,13 @@ back_and_forth = true
 [appearance]
 border_width = 1
 corner_radius = 0
-drag_opacity = 0.85
-
-[appearance.blur]
-radius = 3
 
 [appearance.title_bar]
 mode = "negotiated"
-height = 22
-button_size = 12
-button_padding = 5
+height = 24
 button_corner_radius = 0
-button_glyph_size = 6
-button_glyph_stroke = 1.4
 
 [appearance.tab_bar]
-height = 22
-gap = 0
 hide_when_single = true
 
 # ==============================================================================
@@ -76,6 +65,8 @@ hide_when_single = true
 # ==============================================================================
 [input.keyboard]
 numlock_toggle = true
+repeat_delay = 300
+repeat_rate = 40
 
 [input.cursor]
 theme = "Adwaita"
@@ -228,7 +219,7 @@ natural_scroll = false
 # ==============================================================================
 # Prevent double titlebars and close-teardown flashes on client-side decorated (CSD) apps & PWAs
 [[window_rule]]
-match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity)$"
+match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity.*|[Ee]quibop)$"
 title_bar = "off"
 
 # Hide borders and shadows automatically when maximized to screen edges (Win+Shift+M)

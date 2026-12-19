@@ -59,6 +59,7 @@ paru
 xdg-utils
 iwd
 wl-clipboard
+wlr-randr
 xorg-xwayland
 jq
 curl
