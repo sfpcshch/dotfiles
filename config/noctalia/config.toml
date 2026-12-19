@@ -22,7 +22,7 @@ end = [
 margin_ends = 0
 padding = 4
 radius = 0
-start = [ "workspaces" ]
+start = []
 thickness = 24
 
 [wallpaper.default]
@@ -86,11 +86,6 @@ type = "spacer"
 
 [widget.Spacer_2]
 type = "spacer"
-
-[widget.workspaces]
-style = "regular"
-hide_when_empty = true
-capsule_radius = 0
 
 [widget.date]
 format = "{:%a %d %b •}"
