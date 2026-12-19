@@ -10,6 +10,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -128,6 +129,59 @@ class TestDotfiles(unittest.TestCase):
                         text=True,
                     )
                     self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def test_split_repo_and_aur_classification(self) -> None:
+        def fake_run(cmd, **kwargs):
+            if cmd == ["pacman", "-Slq"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="umbriel\nnoctalia\n")
+            if cmd == ["pacman", "-Si", "virtual-pkg"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="")
+            return subprocess.CompletedProcess(cmd, 1, stdout="")
+
+        with mock.patch.object(dot.subprocess, "run", side_effect=fake_run):
+            repo, aur = dot._split_repo_and_aur(["umbriel", "virtual-pkg", "aur-only"])
+        self.assertEqual(repo, ["umbriel", "virtual-pkg"])
+        self.assertEqual(aur, ["aur-only"])
+
+    def test_power_idle_startup_applies_profile_when_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            bin_dir = td_path / "bin"
+            bin_dir.mkdir()
+            log_file = td_path / "ppctl.log"
+            shim = bin_dir / "powerprofilesctl"
+            shim.write_text(f"#!/bin/sh\necho \"$@\" >> '{log_file}'\n", encoding="utf-8")
+            shim.chmod(0o755)
+
+            target = td_path / "zz-power-idle.toml"
+            env = {
+                "PATH": str(bin_dir),
+                "POWER_IDLE_FORCE_MODE": "battery",
+                "POWER_IDLE_TARGET_PATH": str(target),
+            }
+            # Seed the file without calling powerprofilesctl.
+            subprocess.run(
+                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh"), "--no-reload"],
+                env=env,
+                check=True,
+            )
+            self.assertFalse(log_file.exists())
+
+            # Without --startup, unchanged file should be a complete no-op.
+            subprocess.run(
+                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh")],
+                env=env,
+                check=True,
+            )
+            self.assertFalse(log_file.exists())
+
+            # With --startup, unchanged file must still apply power-saver.
+            subprocess.run(
+                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh"), "--startup"],
+                env=env,
+                check=True,
+            )
+            self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "set power-saver")
 
 
 if __name__ == "__main__":

@@ -128,7 +128,7 @@ enabled = false
 drawer = true
 drawer_columns = 4
 drawer_item_size = 16
-pinned = [ "Antigravity", "Fcitx" ]
+pinned = [ "Fcitx" ]
 
 [widget.show_desktop]
 type = "custom_button"
