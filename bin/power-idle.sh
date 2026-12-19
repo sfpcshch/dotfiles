@@ -123,20 +123,24 @@ def apply_power_profile(mode: str) -> None:
         stderr=subprocess.DEVNULL,
         check=False,
     ).returncode == 0:
-        subprocess.run(
+        res = subprocess.run(
             ["noctalia", "msg", "power-set", profile],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             check=False,
         )
-        return
+        if res.returncode == 0:
+            return
     if shutil.which("powerprofilesctl"):
-        subprocess.run(
+        res = subprocess.run(
             ["powerprofilesctl", "set", profile],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             check=False,
         )
+        if res.returncode == 0:
+            return
+    print(f"WARNING: Failed to set power profile '{profile}'", file=sys.stderr)
 
 
 def main() -> int:

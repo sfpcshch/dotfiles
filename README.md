@@ -29,6 +29,12 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --save
   ```
 
+* **Restore configs from a backup snapshot in `~/.local/state/dotfiles/backups` (defaults to `latest`; pass `list` to see snapshots or a snapshot timestamp):**
+  ```fish
+  ./install.sh --restore
+  ./install.sh --restore list
+  ```
+
 * **Apply root-level CachyOS system hardening (Noctalia Greeter, NVIDIA sleep hooks, `systemd-oomd`, `cachyos-recovery`, TCP BBR + `tcp_mtu_probing`, `iwd` 5 GHz Wi-Fi, Realtek `rtw89` stability fix, UFW IGMP log filter):**
   ```fish
   sudo bash scripts/cachyos-system-setup.sh
@@ -48,9 +54,10 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | :--- | :--- |
 | `Win` / `Win + Space` | Toggle Noctalia App Launcher |
 | `Win + Tab` / `Alt + Tab` / `Alt + Shift + Tab` | Workspace Overview (`1..9` quick jump) / Noctalia Window Switcher (forward/reverse) |
-| `Win + Arrows` | Focus window in direction (`left/right/up/down`) |
+| `Win + Left/Right` | Snap window to left / right half |
+| `Win + Up` / `Win + Down` | Maximize window / minimize window |
 | `Win + Shift + Arrows` | Move window to edge (`left/right/up/down`) |
-| `Win + Alt + Arrows` / `Win + Alt + BackSpace` | Snap window to half (`left/right/top/bottom`) / clear snap region |
+| `Win + Alt + Arrows` / `Win + Alt + BackSpace` | Focus window in direction (`left/right/up/down`) / clear snap region |
 | `Win + Ctrl + Shift + Left/Right` | Move active window to adjacent monitor |
 | `Win + M` / `Win + Shift + M` | Maximize window / maximize to screen edges (0px border) |
 | `Win + F` / `Win + P` | Toggle fullscreen / always-on-top pin |
@@ -152,3 +159,5 @@ python3 -B -m unittest discover -s tests -v
 * **Boot wallpaper & Monet palette:** `wallpaper.sh boot` automatically advances to the next wallpaper on login/boot using the local pool/cache (without blocking boot if offline) and refreshes the Noctalia Monet palette.
 * **AC vs Battery power & idle policy:** `power-idle.sh` generates `~/.config/noctalia/zz-power-idle.toml` via Noctalia's `started` (`--startup`) and battery hooks — on **AC** it locks and turns off the screen after 15 minutes (`900s`/`905s`) and suspends at 90 minutes (`5400s`; use `Win + C` Caffeine for longer unattended runs); on **Battery** it locks at 5 minutes (`300s`), turns off the screen at `305s`, and suspends at 15 minutes (`900s`). It also switches UPower power profile (`AC → balanced`, `Battery → power-saver`) on boot (`--startup`) and charger plug/unplug without overriding manual `Win + Shift + P` selections while staying on the same power source.
 * **Bluetooth state persistence:** Turning Bluetooth off in Noctalia triggers `rfkill block bluetooth`, letting `systemd-rfkill` remember the disabled state across reboots; enabling it in Noctalia unblocks automatically without `sudo`.
+* **Per-machine monitor scaling:** `config/umbriel/config.toml` includes optional `local.toml`. Put monitor-specific scale settings in untracked `~/.config/umbriel/local.toml` (for example, `[output.eDP-1]` with `scale = 1.25`).
+* **Design rationale:** See [DESIGN.md](DESIGN.md) for settled visual, UX, typography, power, and architecture decisions.

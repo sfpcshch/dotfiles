@@ -1,10 +1,10 @@
 # Appearance & Noctalia Monet integration
 theme = noctalia
 window-theme = ghostty
-background-opacity = 0.75
+background-opacity = 0.70
 background-blur = true
-window-padding-x = 0
-window-padding-y = 0
+window-padding-x = 6
+window-padding-y = 4
 window-padding-balance = true
 
 # Typography

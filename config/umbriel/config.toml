@@ -2,7 +2,7 @@
 # Validate edits with: umbriel config validate
 
 [include.optional]
-files = ["noctalia.toml"]
+files = ["local.toml", "noctalia.toml"]
 
 # ==============================================================================
 # General & Session Environment
@@ -22,9 +22,6 @@ honor_restored_maximize = true
 GDK_BACKEND = "wayland,x11,*"
 _JAVA_AWT_WM_NONREPARENTING = "1"
 ELECTRON_OZONE_PLATFORM_HINT = "auto"
-
-[output.eDP-1]
-scale = 1.25
 
 # ==============================================================================
 # Layout — Stacking default with Seamless On-the-Fly Scrolling/Dwindle/Master
@@ -109,18 +106,18 @@ natural_scroll = false
 
 # Universal & Stacking-First Window Management (Priority: Stacking -> Scrolling -> Dwindle -> Master)
 "Mod+BackSlash" = { action = "workspace-set-layout toggle stacking scrolling", repeat = false }
-"Mod+Left" = "window-focus-left"
-"Mod+Right" = "window-focus-right"
-"Mod+Up" = "window-focus-up"
-"Mod+Down" = "window-focus-down"
+"Mod+Left" = { action = "window-set-region left", repeat = false }
+"Mod+Right" = { action = "window-set-region right", repeat = false }
+"Mod+Up" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Down" = { action = "window-minimize", repeat = false }
 "Mod+Shift+Left" = "window-move-left"
 "Mod+Shift+Right" = "window-move-right"
 "Mod+Shift+Up" = "window-move-up"
 "Mod+Shift+Down" = "window-move-down"
-"Mod+Alt+Left" = { action = "window-set-region left", repeat = false }
-"Mod+Alt+Right" = { action = "window-set-region right", repeat = false }
-"Mod+Alt+Up" = { action = "window-set-region top", repeat = false }
-"Mod+Alt+Down" = { action = "window-set-region bottom", repeat = false }
+"Mod+Alt+Left" = "window-focus-left"
+"Mod+Alt+Right" = "window-focus-right"
+"Mod+Alt+Up" = "window-focus-up"
+"Mod+Alt+Down" = "window-focus-down"
 "Mod+Alt+BackSpace" = { action = "window-clear-region", repeat = false }
 "Mod+M" = { action = "window-toggle-maximize", repeat = false }
 "Mod+Shift+M" = { action = "window-toggle-maximize-to-edges", repeat = false }

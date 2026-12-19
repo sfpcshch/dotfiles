@@ -16,8 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path.home()
-CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache")
-BACKUP_ROOT = CACHE_DIR / "dotfiles-backup"
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+BACKUP_ROOT = STATE_DIR / "dotfiles" / "backups"
 
 PLAIN_FILES = [
     ("bin/power-idle.sh", ".local/bin/power-idle.sh"),
@@ -59,7 +59,7 @@ GSETTINGS = [
     ("cursor-theme", "Adwaita"),
     ("font-name", "Adwaita Sans 10"),
     ("document-font-name", "Adwaita Sans 11"),
-    ("monospace-font-name", "MesloLGS Nerd Font 10"),
+    ("monospace-font-name", "Adwaita Mono 10"),
 ]
 
 
@@ -98,11 +98,31 @@ def strip_ini_comments(text: str) -> str:
     return "\n".join(lines) + "\n" if lines else ""
 
 
+_JSONC_TOKEN_RE = re.compile(
+    r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/'
+)
+_JSONC_TRAILING_COMMA_RE = re.compile(
+    r'("(?:\\.|[^"\\])*")|,(\s*[}\]])'
+)
+
+
+def _strip_jsonc(text: str) -> str:
+    """Strip // and /* */ comments and trailing commas while preserving strings."""
+    no_comments = _JSONC_TOKEN_RE.sub(
+        lambda m: m.group(0) if m.group(0).startswith('"') else "",
+        text,
+    )
+    return _JSONC_TRAILING_COMMA_RE.sub(
+        lambda m: m.group(1) if m.group(1) is not None else m.group(2),
+        no_comments,
+    )
+
+
 def transform_fastfetch_save(live_text: str, repo_text: str | None) -> str:
     if not repo_text:
         return live_text
-    live_data = json.loads(live_text)
-    repo_data = json.loads(repo_text)
+    live_data = json.loads(_strip_jsonc(live_text))
+    repo_data = json.loads(_strip_jsonc(repo_text))
     if "color" in repo_data.get("logo", {}) and isinstance(live_data.get("logo"), dict):
         live_data["logo"]["color"] = repo_data["logo"]["color"]
     if "color" in repo_data.get("display", {}) and isinstance(live_data.get("display"), dict):
@@ -197,9 +217,13 @@ def transform_mimeapps_save(live_text: str, repo_text: str | None) -> str:
             if "=" in line and not s.startswith(("#", ";")):
                 k = line.split("=", 1)[0].strip()
                 seen.add(k)
-                if k in live_kv and not _is_ephemeral_mime_val(live_kv[k]):
-                    updated.append(f"{k}={live_kv[k]}")
+                if k not in live_kv:
                     continue
+                if _is_ephemeral_mime_val(live_kv[k]):
+                    updated.append(line)
+                    continue
+                updated.append(f"{k}={live_kv[k]}")
+                continue
             updated.append(line)
         new_entries = [
             f"{k}={v}"
@@ -224,12 +248,15 @@ def transform_mimeapps_save(live_text: str, repo_text: str | None) -> str:
 
     out = list(preamble)
     for sec in order:
+        lines = list(sections[sec])
+        while lines and lines[-1].strip() == "":
+            lines.pop()
+        has_content = any(l.strip() and not l.strip().startswith(("#", ";")) for l in lines)
+        if not has_content and sec not in live_data:
+            continue
         if out and out[-1].strip() != "":
             out.append("")
         out.append(f"[{sec}]")
-        lines = sections[sec]
-        while lines and lines[-1].strip() == "":
-            lines.pop()
         out.extend(lines)
     return "\n".join(out) + "\n"
 
@@ -448,6 +475,15 @@ def _format_toml_value(val: object) -> str:
         return val.isoformat()
     if isinstance(val, list):
         return "[" + ", ".join(_format_toml_value(item) for item in val) + "]"
+    if isinstance(val, dict):
+        return (
+            "{"
+            + ", ".join(
+                f"{_format_toml_key(k)} = {_format_toml_value(v)}"
+                for k, v in sorted(val.items())
+            )
+            + "}"
+        )
     raise TypeError(f"Unsupported TOML scalar/array value: {type(val).__name__}")
 
 
@@ -455,7 +491,12 @@ def _is_array_of_tables(val: object) -> bool:
     return isinstance(val, list) and len(val) > 0 and all(isinstance(item, dict) for item in val)
 
 
-def _emit_toml_table(out: list[str], table: dict[str, object], prefix: tuple[str, ...]) -> None:
+def _emit_toml_table(
+    out: list[str],
+    table: dict[str, object],
+    prefix: tuple[str, ...],
+    emit_header: bool = True,
+) -> None:
     scalars: list[tuple[str, object]] = []
     subtables: list[tuple[str, dict[str, object]]] = []
     array_tables: list[tuple[str, list[dict[str, object]]]] = []
@@ -469,7 +510,7 @@ def _emit_toml_table(out: list[str], table: dict[str, object], prefix: tuple[str
         else:
             scalars.append((k, v))
 
-    if prefix and (scalars or (not subtables and not array_tables)):
+    if emit_header and prefix and (scalars or (not subtables and not array_tables)):
         if out and out[-1] != "":
             out.append("")
         out.append("[" + ".".join(_format_toml_key(p) for p in prefix) + "]")
@@ -481,12 +522,13 @@ def _emit_toml_table(out: list[str], table: dict[str, object], prefix: tuple[str
         _emit_toml_table(out, sub, prefix + (k,))
 
     for k, items in array_tables:
-        header = "[[" + ".".join(_format_toml_key(p) for p in (prefix + (k,))) + "]]"
+        arr_prefix = prefix + (k,)
+        header = "[[" + ".".join(_format_toml_key(p) for p in arr_prefix) + "]]"
         for item in items:
             if out and out[-1] != "":
                 out.append("")
             out.append(header)
-            _emit_toml_table(out, item, ())
+            _emit_toml_table(out, item, arr_prefix, emit_header=False)
 
 
 def dump_toml(data: dict[str, object]) -> str:
@@ -494,7 +536,8 @@ def dump_toml(data: dict[str, object]) -> str:
     out: list[str] = []
     _emit_toml_table(out, data, ())
     rendered = "\n".join(out).strip() + "\n" if out else ""
-    assert tomllib.loads(rendered) == data, "TOML round-trip verification failed"
+    if tomllib.loads(rendered) != data:
+        raise ValueError("TOML round-trip verification failed")
     return rendered
 
 
@@ -614,6 +657,82 @@ def _run_checked(cmd: list[str], label: str) -> bool:
     return True
 
 
+def _validate_and_reload() -> bool:
+    had_error = False
+    if shutil.which("noctalia"):
+        if _run_checked(["noctalia", "config", "validate"], "noctalia post-deploy validation"):
+            print("✓ Noctalia configuration is valid!")
+            if subprocess.run(["noctalia", "msg", "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+                if not _run_checked(["noctalia", "msg", "config-reload"], "noctalia config-reload"):
+                    had_error = True
+                elif not _run_checked(["noctalia", "msg", "templates-apply"], "noctalia templates-apply"):
+                    had_error = True
+        else:
+            had_error = True
+
+    if shutil.which("umbriel"):
+        if _run_checked(["umbriel", "config", "validate"], "umbriel post-deploy validation"):
+            if os.environ.get("UMBRIEL_SOCKET"):
+                if _run_checked(["umbriel", "msg", "config-reload"], "umbriel config-reload"):
+                    print("✓ Umbriel configuration reloaded successfully!")
+                else:
+                    had_error = True
+        else:
+            had_error = True
+
+    return not had_error
+
+
+def run_restore(target: str) -> int:
+    snapshots = (
+        sorted([p for p in BACKUP_ROOT.iterdir() if p.is_dir()], reverse=True)
+        if BACKUP_ROOT.is_dir()
+        else []
+    )
+    if target == "list":
+        if not snapshots:
+            print(f"No backup snapshots found in {BACKUP_ROOT}")
+            return 0
+        print(f"Available backups in {BACKUP_ROOT}:")
+        for snap in snapshots:
+            print(f"  - {snap.name}")
+        return 0
+
+    if not snapshots:
+        print(f"ERROR: No backup snapshots found in {BACKUP_ROOT}", file=sys.stderr)
+        return 1
+
+    if target == "latest":
+        backup_dir = snapshots[0]
+    else:
+        backup_dir = BACKUP_ROOT / target
+        if not backup_dir.is_dir():
+            print(f"ERROR: Backup snapshot not found: {backup_dir}", file=sys.stderr)
+            return 1
+
+    print(f"==> Restoring configs from: {backup_dir}")
+    restored = 0
+    for src in sorted(backup_dir.rglob("*")):
+        if not src.is_file():
+            continue
+        rel = src.relative_to(backup_dir)
+        copy_atomic(src, HOME / rel)
+        restored += 1
+
+    for script in ("power-idle.sh", "wallpaper.sh", "xdg-terminal-exec"):
+        p = HOME / ".local/bin" / script
+        if p.exists():
+            p.chmod(p.stat().st_mode | 0o111)
+
+    print(f"==> Restored {restored} file(s). Validating and reloading live desktop...")
+    if not _validate_and_reload():
+        print("\n✗ RESTORE COMPLETED WITH ERRORS.", file=sys.stderr)
+        return 1
+
+    print("\n✓ RESTORE COMPLETED SUCCESSFULLY!")
+    return 0
+
+
 def run_deploy(skip_pkg: bool) -> int:
     if not skip_pkg:
         install_packages()
@@ -702,29 +821,7 @@ def run_deploy(skip_pkg: bool) -> int:
         )
 
     print("==> Validating and reloading live desktop...")
-    had_error = False
-    if shutil.which("noctalia"):
-        if _run_checked(["noctalia", "config", "validate"], "noctalia post-deploy validation"):
-            print("✓ Noctalia configuration is valid!")
-            if subprocess.run(["noctalia", "msg", "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-                if not _run_checked(["noctalia", "msg", "config-reload"], "noctalia config-reload"):
-                    had_error = True
-                elif not _run_checked(["noctalia", "msg", "templates-apply"], "noctalia templates-apply"):
-                    had_error = True
-        else:
-            had_error = True
-
-    if shutil.which("umbriel"):
-        if _run_checked(["umbriel", "config", "validate"], "umbriel post-deploy validation"):
-            if os.environ.get("UMBRIEL_SOCKET"):
-                if _run_checked(["umbriel", "msg", "config-reload"], "umbriel config-reload"):
-                    print("✓ Umbriel configuration reloaded successfully!")
-                else:
-                    had_error = True
-        else:
-            had_error = True
-
-    if had_error:
+    if not _validate_and_reload():
         print(f"\n✗ INSTALLATION COMPLETED WITH ERRORS. Backup available at: {backup_dir}", file=sys.stderr)
         return 1
 
@@ -738,8 +835,18 @@ def main() -> int:
     parser.add_argument("--no-pkg", "--no-packages", action="store_true", help="Skip package verification/installation")
     parser.add_argument("-s", "--save", action="store_true", help="Save active $HOME configs back into dotfiles")
     parser.add_argument("-d", "--diff", action="store_true", help="Show normalized diff between $HOME and dotfiles")
+    parser.add_argument(
+        "--restore",
+        nargs="?",
+        const="latest",
+        default=None,
+        metavar="SNAPSHOT",
+        help="Restore configs from a backup snapshot (default: latest; use 'list' to list)",
+    )
     args = parser.parse_args()
 
+    if args.restore is not None:
+        return run_restore(args.restore)
     if args.save:
         return run_save()
     if args.diff:

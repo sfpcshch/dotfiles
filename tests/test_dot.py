@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Unit tests for dot.py and power-idle.sh (pure stdlib)."""
 
+import importlib.machinery
+import importlib.util
 import os
 import shutil
 import stat
@@ -182,6 +184,145 @@ class TestDotfiles(unittest.TestCase):
                 check=True,
             )
             self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "set power-saver")
+
+    def test_transform_mimeapps_save_removes_deleted_keys(self) -> None:
+        repo_text = (
+            "[Default Applications]\n"
+            "text/plain=micro.desktop\n"
+            "image/png=qview.desktop\n"
+            "x-scheme-handler/tg=ayugram.desktop\n\n"
+            "[Removed Section]\n"
+            "foo/bar=old.desktop\n"
+        )
+        live_text = (
+            "[Default Applications]\n"
+            "text/plain=micro.desktop\n"
+            "x-scheme-handler/tg=userapp-AyuGram-ABC123.desktop\n"
+        )
+        saved = dot.transform_mimeapps_save(live_text, repo_text)
+        self.assertIn("text/plain=micro.desktop", saved)
+        self.assertNotIn("image/png=", saved)
+        self.assertIn("x-scheme-handler/tg=ayugram.desktop", saved)
+        self.assertNotIn("userapp-AyuGram", saved)
+        self.assertNotIn("[Removed Section]", saved)
+
+    def test_dump_toml_nested_array_of_tables(self) -> None:
+        data = {
+            "items": [
+                {"name": "a", "nested": {"x": 1, "y": "ok"}},
+                {},
+            ],
+            "inline": {"k": "v"},
+        }
+        dumped = dot.dump_toml(data)
+        self.assertIn("[items.nested]", dumped)
+        self.assertEqual(tomllib.loads(dumped), data)
+
+    def test_transform_fastfetch_save_jsonc(self) -> None:
+        repo_text = (
+            "{\n"
+            '  // repo comment\n'
+            '  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",\n'
+            '  "logo": {"color": {"1": "#111111"},},\n'
+            "}\n"
+        )
+        live_text = (
+            "{\n"
+            "  /* block comment */\n"
+            '  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",\n'
+            '  "logo": {"color": {"1": "#222222"},},\n'
+            '  "modules": ["os",],\n'
+            "}\n"
+        )
+        saved = dot.transform_fastfetch_save(live_text, repo_text)
+        self.assertIn('"1": "#111111"', saved)
+        self.assertIn("https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json", saved)
+
+    def test_run_restore_latest(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_home = td_path / "home"
+            fake_backups = td_path / "backups"
+            snap_old = fake_backups / "20261201_010101"
+            snap_new = fake_backups / "20261220_010101"
+            (snap_old / ".config/demo").mkdir(parents=True)
+            (snap_new / ".config/demo").mkdir(parents=True)
+            (snap_old / ".config/demo/app.conf").write_text("old\n", encoding="utf-8")
+            (snap_new / ".config/demo/app.conf").write_text("latest\n", encoding="utf-8")
+            live_file = fake_home / ".config/demo/app.conf"
+            live_file.parent.mkdir(parents=True)
+            live_file.write_text("modified\n", encoding="utf-8")
+
+            with (
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot, "BACKUP_ROOT", fake_backups),
+                mock.patch.object(dot, "_validate_and_reload", return_value=True),
+            ):
+                rc = dot.run_restore("latest")
+            self.assertEqual(rc, 0)
+            self.assertEqual(live_file.read_text(encoding="utf-8"), "latest\n")
+
+    def test_power_idle_fallback_when_noctalia_power_set_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            bin_dir = td_path / "bin"
+            bin_dir.mkdir()
+            log_file = td_path / "ppctl.log"
+
+            noctalia_shim = bin_dir / "noctalia"
+            noctalia_shim.write_text(
+                "#!/bin/sh\n"
+                'if [ "$2" = "status" ]; then exit 0; fi\n'
+                'if [ "$2" = "power-set" ]; then exit 1; fi\n'
+                "exit 0\n",
+                encoding="utf-8",
+            )
+            noctalia_shim.chmod(0o755)
+
+            ppctl_shim = bin_dir / "powerprofilesctl"
+            ppctl_shim.write_text(f"#!/bin/sh\necho \"$@\" >> '{log_file}'\n", encoding="utf-8")
+            ppctl_shim.chmod(0o755)
+
+            target = td_path / "zz-power-idle.toml"
+            env = {
+                "PATH": str(bin_dir),
+                "POWER_IDLE_FORCE_MODE": "battery",
+                "POWER_IDLE_TARGET_PATH": str(target),
+            }
+            subprocess.run(
+                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh"), "--startup"],
+                env=env,
+                check=True,
+            )
+            self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "set power-saver")
+
+    def test_wallpaper_offline_boot_never_sync_downloads(self) -> None:
+        wp_path = ROOT / "bin/wallpaper.sh"
+        loader = importlib.machinery.SourceFileLoader("wallpaper_mod", str(wp_path))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        assert spec is not None
+        wp = importlib.util.module_from_spec(spec)
+        loader.exec_module(wp)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            cache_dir = td_path / "cache"
+            pool_dir = cache_dir / "pool"
+            pool_dir.mkdir(parents=True)
+            with (
+                mock.patch.object(wp, "CACHE_DIR", cache_dir),
+                mock.patch.object(wp, "POOL_DIR", pool_dir),
+                mock.patch.object(wp, "HISTORY_FILE", cache_dir / "history.log"),
+                mock.patch.object(wp, "POS_FILE", cache_dir / "history.pos"),
+                mock.patch.object(wp, "CYCLE_LOCK", td_path / "cycle.lock"),
+                mock.patch.object(wp, "download_single_to") as mock_dl,
+                mock.patch.object(wp.subprocess, "Popen") as mock_popen,
+            ):
+                wp.cycle_wallpaper("next", allow_sync_download=False)
+
+            mock_dl.assert_not_called()
+            mock_popen.assert_called_once()
+            self.assertEqual(mock_popen.call_args.args[0][-1], "refill")
 
 
 if __name__ == "__main__":
