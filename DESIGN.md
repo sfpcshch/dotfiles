@@ -9,7 +9,7 @@ Settled choices for this desktop so future edits and reviews do not re-litigate 
 
 ## 2. Bar Geometry & Widgets
 - **`thickness = 24`, `padding = 4`:** At `scale = 1.25`, `24 × 1.25 = 30.0` exact physical pixels (no subpixel seam glitch). Launcher (`1.3`) and taskbar (`1.35`) icon scales stay readable on the slim bar.
-- **No workspaces number widget (`start = []`):** A standalone solid `[1]` block clashes with the dark translucent bar and adds zero value on a single-desktop workflow. Use `Win + Tab` (Overview) or `Win + 1..5` when multiple workspaces are needed.
+- **Workspaces widget:** `start = [ "Spacer", "workspaces" ]` with `style = "regular"`, `hide_when_empty = false`, `show_labels = false`, `capsule_radius = 0`, `pill_scale = 0.35`, `active_pill_size = 2.4`, `inactive_pill_size = 0.7`, and Monet-neutral colors (`focused_color = "secondary"`, `occupied_color = "on_surface_variant"`, `empty_color = "outline_variant"`). Event-driven, zero polling overhead.
 - **Intentional pins:** `cachyos-pi` is kept pinned on the taskbar because it is used regularly; `notification.max_visible = 5` and `history_retention_hours = 72` remain as configured.
 - **CSD titlebar rule:** Only true CSD apps (`AyuGram`, `Thorium`, `Chromium`, `Chrome`, `antigravity-app`) disable Umbriel's SSD titlebar. Never add `equibop` — it runs with `frameless: false` and relies on Umbriel's SSD controls.
 
