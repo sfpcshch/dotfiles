@@ -18,7 +18,6 @@ btop
 fastfetch
 bat
 micro
-fzf
 cachyos-packageinstaller
 cachy-update
 
@@ -59,7 +58,6 @@ paru
 xdg-utils
 iwd
 wl-clipboard
-wlr-randr
 xorg-xwayland
 jq
 curl

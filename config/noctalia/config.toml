@@ -67,14 +67,14 @@ wallpaper_scheme = "m3-tonal-spot"
 
     [theme.templates]
     builtin_ids = [ "umbriel", "ghostty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
-    community_ids = [ "antigravity", "discord", "papirus-icons", "micro", "fastfetch", "fcitx5", "bat", "fzf", "starship" ]
+    community_ids = [ "antigravity", "discord", "papirus-icons", "micro", "fastfetch", "fcitx5", "bat", "starship" ]
 
 [backdrop]
 enabled = true
 tint_intensity = 0.6
 
 [hooks]
-started = [ "power-idle.sh" ]
+started = [ "power-idle.sh --startup" ]
 battery_plugged = [ "power-idle.sh" ]
 battery_charging = [ "power-idle.sh" ]
 battery_discharging = [ "power-idle.sh" ]

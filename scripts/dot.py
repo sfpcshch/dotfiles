@@ -39,7 +39,6 @@ PLAIN_FILES = [
     ("config/noctalia/config.toml", ".config/noctalia/config.toml"),
     ("config/paru/paru.conf", ".config/paru/paru.conf"),
     ("config/umbriel/config.toml", ".config/umbriel/config.toml"),
-    ("config/xdg-desktop-portal/portals.conf", ".config/xdg-desktop-portal/portals.conf"),
     ("config/xdg-desktop-portal/umbriel-portals.conf", ".config/xdg-desktop-portal/umbriel-portals.conf"),
     ("icons/default/index.theme", ".icons/default/index.theme"),
 ]

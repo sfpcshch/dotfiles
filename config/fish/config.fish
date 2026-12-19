@@ -23,14 +23,4 @@ if status is-interactive
         set -gx EDITOR micro
         set -gx VISUAL micro
     end
-
-    if type -q fzf
-        fzf --fish | source
-        if test -f "$HOME/.config/fzf/themes/noctalia.sh"
-            set -l _fzf_colors (string match -ar -- '--color=[^"[:space:]]+' < "$HOME/.config/fzf/themes/noctalia.sh")
-            if test (count $_fzf_colors) -gt 0
-                set -gx FZF_DEFAULT_OPTS (string join -- ' ' $_fzf_colors)
-            end
-        end
-    end
 end
