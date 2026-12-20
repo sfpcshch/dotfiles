@@ -107,7 +107,7 @@ natural_scroll = false
 "Mod+BackSlash" = { action = "workspace-set-layout toggle stacking scrolling", repeat = false }
 "Mod+Left" = { action = "window-set-region left", repeat = false }
 "Mod+Right" = { action = "window-set-region right", repeat = false }
-"Mod+Up" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Up" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+Down" = { action = "window-minimize", repeat = false }
 "Mod+Shift+Left" = "window-move-left"
 "Mod+Shift+Right" = "window-move-right"
@@ -118,8 +118,8 @@ natural_scroll = false
 "Mod+Alt+Up" = "window-focus-up"
 "Mod+Alt+Down" = "window-focus-down"
 "Mod+Alt+BackSpace" = { action = "window-clear-region", repeat = false }
-"Mod+M" = { action = "window-toggle-maximize", repeat = false }
-"Mod+Shift+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
+"Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
+"Mod+Shift+M" = { action = "window-toggle-maximize", repeat = false }
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+H" = { action = "window-minimize", repeat = false }
@@ -218,13 +218,7 @@ natural_scroll = false
 match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity.*)$"
 title_bar = "off"
 
-# Hide borders and shadows automatically when maximized (Win+Up/Win+M or Win+Shift+M)
-[[window_rule]]
-match.is_maximized = true
-border_width = 0
-outer_border_width = 0
-shadow = false
-
+# Hide borders and shadows automatically when maximized to screen edges (Win+Up / Win+M)
 [[window_rule]]
 match.is_maximized_to_edges = true
 border_width = 0
