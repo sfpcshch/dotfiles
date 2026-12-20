@@ -1,7 +1,7 @@
 # Umbriel Configuration — Windows-style Stacking + Sharp Noctalia Ecosystem
 # Validate edits with: umbriel config validate
 
-# Includes load BEFORE this file; keep machine-local keys in local.toml disjoint from config.toml.
+# Umbriel loads includes before this file, so keys defined here override local.toml.
 [include.optional]
 files = ["local.toml", "noctalia.toml"]
 
