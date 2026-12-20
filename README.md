@@ -2,6 +2,14 @@
 
 A sharp-square (`0px`), minimal CachyOS Wayland desktop configuration powered by **Umbriel**, **Noctalia Shell**, and **Luciole**.
 
+![Desktop Showcase](assets/desktop.webp)
+
+| Split Workflow (`btop` + `Luciole`) | Noctalia App Launcher |
+| :---: | :---: |
+| ![Split Workflow](assets/workflow.webp) | ![Noctalia Launcher](assets/launcher.webp) |
+| **Noctalia Settings (Frosted Glass)** | **Noctalia Control Center** |
+| ![Noctalia Settings](assets/settings.webp) | ![Control Center](assets/control-center.webp) |
+
 ---
 
 ## 🚀 Quick Start
