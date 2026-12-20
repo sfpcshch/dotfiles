@@ -39,6 +39,7 @@ corner_radius = 0
 
 [appearance.title_bar]
 mode = "negotiated"
+button_glyph = "always"
 
 # ==============================================================================
 # Input — Keyboard & Cursor
@@ -192,16 +193,6 @@ match.is_maximized_to_edges = true
 border_width = 0
 outer_border_width = 0
 shadow = false
-
-# Mute window control buttons on unfocused windows (macOS-style focus cue; adapts via alpha)
-[[window_rule]]
-match.is_focused = false
-title_bar_close = "#88888855"
-title_bar_maximize = "#88888855"
-title_bar_minimize = "#88888855"
-title_bar_close_glyph_hover = "#E0E0E0FF"
-title_bar_maximize_glyph_hover = "#E0E0E0FF"
-title_bar_minimize_glyph_hover = "#E0E0E0FF"
 
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.Noctalia$"
