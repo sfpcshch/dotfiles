@@ -153,7 +153,13 @@ def main() -> int:
     startup = "--startup" in sys.argv[1:]
     target = Path(os.environ.get("POWER_IDLE_TARGET_PATH") or DEFAULT_TARGET)
     retry_marker = _retry_marker_path()
-    needs_retry = retry_marker.is_file()
+    pending: set[str] = set()
+    if retry_marker.is_file():
+        tokens = {l.strip() for l in retry_marker.read_text(encoding="utf-8").splitlines() if l.strip()}
+        pending = tokens & {"reload", "profile"}
+        if not pending:
+            # Backward compatibility with legacy markers storing "ac"/"battery"
+            pending = {"reload", "profile"}
     mode = detect_power_mode()
     desired = AC_PROFILE if mode == "ac" else BATTERY_PROFILE
 
@@ -163,8 +169,10 @@ def main() -> int:
         write_atomic(target, desired)
 
     if not no_reload:
-        had_error = False
-        if (changed or needs_retry) and shutil.which("noctalia"):
+        failed: list[str] = []
+        need_reload = changed or ("reload" in pending)
+        need_profile = changed or startup or ("profile" in pending)
+        if need_reload and shutil.which("noctalia"):
             reload_res = subprocess.run(
                 ["noctalia", "msg", "config-reload"],
                 stdout=subprocess.DEVNULL,
@@ -173,13 +181,12 @@ def main() -> int:
             )
             if reload_res.returncode != 0:
                 print("WARNING: Failed to reload Noctalia idle config", file=sys.stderr)
-                had_error = True
-        if changed or startup or needs_retry:
+                failed.append("reload")
+        if need_profile:
             if not apply_power_profile(mode):
-                had_error = True
-        if had_error:
-            retry_marker.parent.mkdir(parents=True, exist_ok=True)
-            retry_marker.write_text(f"{mode}\n", encoding="utf-8")
+                failed.append("profile")
+        if failed:
+            write_atomic(retry_marker, "\n".join(failed) + "\n")
             return 1
         retry_marker.unlink(missing_ok=True)
     return 0

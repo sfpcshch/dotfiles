@@ -57,16 +57,15 @@ def download_single_to(target_dir: Path) -> Path | None:
     import urllib.request
 
     api_key = os.environ.get("WALLHAVEN_API_KEY", "")
-    purity = os.environ.get("WALLHAVEN_PURITY") or ("111" if api_key else "110")
+    purity = "111" if api_key else "110"
     api_param = f"&apikey={api_key}" if api_key else ""
-    categories = os.environ.get("WALLHAVEN_CATEGORIES", "100")
     headers = {"User-Agent": "Mozilla/5.0"}
 
     for _ in range(3):
         page = random.randint(1, 15)
         api_url = (
             f"https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1y"
-            f"&atleast=1600x900&ratios=16x9,16x10,21x9&categories={categories}"
+            f"&ratios=16x9,16x10,21x9&categories=100"
             f"&purity={purity}&page={page}{api_param}"
         )
         try:
@@ -105,14 +104,15 @@ def download_single_to(target_dir: Path) -> Path | None:
 
 
 def cleanup_cache() -> None:
-    max_files = int(os.environ.get("WALLHAVEN_MAX_FILES", "30"))
-    all_imgs = list_images(CACHE_DIR)
-    if len(all_imgs) <= max_files:
-        return
-
-    current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
+    max_files = 30
     with CYCLE_LOCK.open("a+", encoding="utf-8") as lock_fh:
         fcntl.flock(lock_fh, fcntl.LOCK_EX)
+        all_imgs = list_images(CACHE_DIR)
+        if len(all_imgs) <= max_files:
+            return
+        current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
+        if not current_img:
+            return
         to_remove = len(all_imgs) - max_files
         removed_set: set[str] = set()
         for old_file in sorted(all_imgs, key=lambda p: p.stat().st_mtime):
@@ -185,8 +185,9 @@ def _choose_local_fallback(lines: list[str]) -> tuple[Path | None, int | None, P
     return chosen, None, chosen
 
 
-def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> None:
+def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> bool:
     need_refill = False
+    ok = True
 
     with CYCLE_LOCK.open("a+", encoding="utf-8") as lock_fh:
         fcntl.flock(lock_fh, fcntl.LOCK_EX)
@@ -246,15 +247,24 @@ def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> None:
                     need_refill = True
                 else:
                     notify("Wallhaven", "Downloading new wallpaper...", icon="preferences-desktop-wallpaper", timeout_ms=2500)
+                    pre_dl_state = (len(lines), pos)
                     fcntl.flock(lock_fh, fcntl.LOCK_UN)
                     dest = download_single_to(CACHE_DIR)
                     fcntl.flock(lock_fh, fcntl.LOCK_EX)
-                    # Reload history/pos in case another command ran during network download.
+                    # Reload history and cursor in case another navigation ran during download.
                     lines = (
                         [l for l in HISTORY_FILE.read_text(encoding="utf-8").splitlines() if l]
                         if HISTORY_FILE.exists()
                         else []
                     )
+                    raw_pos_after = POS_FILE.read_text(encoding="utf-8").strip() if POS_FILE.exists() else ""
+                    pos_after = int(raw_pos_after) if raw_pos_after.isdigit() and int(raw_pos_after) >= 1 else len(lines)
+                    if lines and pos_after > len(lines):
+                        pos_after = len(lines)
+                    if (len(lines), pos_after) != pre_dl_state:
+                        if dest and dest.is_file():
+                            dest.rename(POOL_DIR / dest.name)
+                        return True
                     if dest and dest.is_file():
                         target = dest
                         append_history = dest
@@ -265,10 +275,13 @@ def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> None:
                             notify("Wallhaven", "Wallhaven unreachable — keeping current wallpaper.")
 
         if target is not None:
-            _apply_wallpaper_and_commit(target, lines, new_pos, append_history, promoted_from_pool)
+            ok = _apply_wallpaper_and_commit(target, lines, new_pos, append_history, promoted_from_pool)
+            if not ok and allow_sync_download:
+                notify("Wallpaper", "Failed to apply wallpaper.")
 
-    if need_refill:
+    if ok and need_refill:
         subprocess.Popen([str(Path(__file__).resolve()), "refill"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return ok
 
 
 def cmd_boot() -> None:
@@ -300,7 +313,7 @@ def main() -> int:
     if cmd == "boot":
         cmd_boot()
     elif cmd in ("next", "prev"):
-        cycle_wallpaper(cmd)
+        return 0 if cycle_wallpaper(cmd) else 1
     elif cmd == "info":
         cmd_info()
     elif cmd == "refill":

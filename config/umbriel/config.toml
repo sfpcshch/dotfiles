@@ -228,6 +228,13 @@ shadow = false
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.Noctalia$"
 default_floating = true
+blur = true
+blur_optimized = false
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.luciole$"
+blur = true
+blur_optimized = false
 
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"

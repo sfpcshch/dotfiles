@@ -35,6 +35,7 @@ circular_avatar = false
 corner_radius_scale = 0.0
 launch_apps_as_systemd_services = true
 polkit_agent = true
+settings_window_translucent = true
 setup_wizard_enabled = false
 umbriel_overview_close_on_launch_enabled = true
 umbriel_overview_type_to_launch_enabled = true
@@ -107,8 +108,9 @@ item_spacing = 14
 icon_scale = 1.35
 active_opacity = 1.0
 inactive_opacity = 1.0
-pinned_opacity = 0.78
+pinned_opacity = 0.65
 show_active_indicator = true
+active_indicator_color = "primary"
 pinned = [
     "dev.noctalia.luciole",
     "cachyos-pi",
@@ -131,6 +133,7 @@ enabled = false
 [widget.tray]
 drawer = true
 detached_panel = true
+drawer_background_opacity = 0.60
 drawer_columns = 4
 drawer_item_size = 16
 pinned = [ "Fcitx" ]
@@ -164,6 +167,7 @@ max_visible = 5
 background_opacity = 0.50
 
 [lockscreen]
+blurred_desktop = true
 grace_period_seconds = 5
 
 [nightlight]

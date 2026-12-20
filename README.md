@@ -60,7 +60,7 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | Shortcut | Action |
 | :--- | :--- |
 | `Win` / `Win + Space` | Toggle Noctalia App Launcher |
-| `Win + Tab` / `Alt + Tab` / `Alt + Shift + Tab` | Workspace Overview (`1..9` quick jump) / Noctalia Window Switcher (forward/reverse) |
+| `Win + Tab` / `Alt + Tab` / `Alt + Shift + Tab` | Workspace Overview (window & workspace quick jump) / Noctalia Window Switcher (forward/reverse) |
 | `Win + Left/Right` | Snap window to left / right half |
 | `Win + Up` / `Win + Down` | Toggle maximize to screen edges (0px border) / minimize window |
 | `Win + Shift + Arrows` | Move window to edge (`left/right/up/down`) |
@@ -167,5 +167,19 @@ python3 -B -m unittest discover -s tests -v
 * **AC vs Battery power & idle policy:** `power-idle` generates `~/.config/noctalia/zz-power-idle.toml` via Noctalia's `started` (`--startup`) and battery hooks — on **AC** it locks and turns off the screen after 15 minutes (`900s`/`905s`) and suspends at 90 minutes (`5400s`; use `Win + C` Caffeine for longer unattended runs); on **Battery** it locks at 5 minutes (`300s`), turns off the screen at `305s`, and suspends at 15 minutes (`900s`). It also switches UPower power profile (`AC → balanced`, `Battery → power-saver`) on boot (`--startup`) and charger plug/unplug without overriding manual `Win + Shift + P` selections while staying on the same power source.
 * **Bluetooth state persistence:** Turning Bluetooth off in Noctalia triggers `rfkill block bluetooth`, letting `systemd-rfkill` remember the disabled state across reboots; enabling it in Noctalia unblocks automatically without `sudo`.
 * **Per-machine local overrides (untracked):** `~/.config/umbriel/local.toml` and `~/.config/environment.d/20-local.conf` (see Post-Install Notes above).
+* **Native frosted glass (blur-maxxing):** Noctalia shell panels, detached tray drawer (`0.60`), Settings (`settings_window_translucent = true`), Lockscreen (`blurred_desktop = true`), Luciole (`0.78`), and Ghostty (`0.70`) all use native compositor blur with `0px` sharp corners.
 * **Shell defaults:** `config/fish/config.fish` sources `/usr/share/cachyos-fish-config/cachyos-config.fish` when present, so distro shell updates still apply cleanly.
 * **Technical gotchas (aesthetic/UX settings remain open to experiment):** Keep `equibop` out of Umbriel's `title_bar = "off"` rule (it relies on SSD controls); at `scale = 1.25`, keep bar `thickness` a multiple of `4px` to avoid 1px subpixel seams; `wlr-randr` is intentionally unused.
+
+### Configuration Ownership
+
+| Area | Owner | Tracked in Git? | Notes |
+| :--- | :--- | :--- | :--- |
+| Keybinds, layouts, window/layer rules | `config/umbriel/config.toml` | Yes | Per-machine outputs go in `~/.config/umbriel/local.toml` |
+| Bar, panels, taskbar, theme source | `config/noctalia/config.toml` | Yes | GUI overrides in `~/.local/state/noctalia/settings.toml` are warned by `--diff` |
+| Display scale & GPU env workarounds | `~/.config/umbriel/local.toml`, `20-local.conf` | No | Untracked machine-local overrides |
+| Dynamic Monet palette files | Noctalia templates | No | Generated into app configs (`umbriel/noctalia.toml`, `ghostty`, `gtk`, `qt6ct`, etc.) |
+| AC/Battery idle policy | `bin/power-idle` | Script only | Generates `~/.config/noctalia/zz-power-idle.toml` |
+| Wallpaper & history | `bin/wallpaper` + `~/.cache/auto-wallpapers` | Script only | Current wallpaper is runtime state |
+| Fcitx5 IME engine | User-installed engine | No | Repo manages Fcitx5 framework only |
+| OS provisioning (`greetd`, BBR, `rtw89`) | `scripts/cachyos-system-setup.sh` | Script only | Opt-in root flags; never auto-run by `install.sh` |

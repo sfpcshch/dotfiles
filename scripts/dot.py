@@ -162,7 +162,9 @@ def transform_starship_save(live_text: str, repo_text: str | None) -> str:
 
 
 def transform_qt6ct_save(live_text: str, _: str | None) -> str:
-    return re.sub(rf"^color_scheme_path={re.escape(str(HOME))}/", "color_scheme_path=__HOME__/", live_text, flags=re.M)
+    cfg_dir = re.escape(str(_config_dir()))
+    home_cfg = re.escape(str(HOME / ".config"))
+    return re.sub(rf"^color_scheme_path=(?:{cfg_dir}|{home_cfg})/", "color_scheme_path=__CONFIG_DIR__/", live_text, flags=re.M)
 
 
 def write_atomic(path: Path, text: str, mode: int = 0o644) -> None:
@@ -490,7 +492,7 @@ def run_diff() -> int:
         diffs += 1
         print(f"SHADOW OVERRIDE ({_noctalia_state_path()}): {path} repo={repo_val!r} live={state_val!r}")
     if diffs == 0:
-        print("✓ Zero drift between dotfiles and active system.")
+        print("✓ Managed configuration files match the repository.")
         return 0
     return 1
 
@@ -739,42 +741,78 @@ def _snapshot_entry(src: Path, backup_dir: Path, backup_rel: str) -> dict[str, o
     return {"state": "absent"}
 
 
+def _snapshot_sort_key(snap: Path) -> str:
+    return snap.name.removeprefix("pre-restore_")
+
+
+def _is_temp_snapshot(snap: Path) -> bool:
+    return snap.name.startswith(".tmp-")
+
+
 def _create_snapshot(prefix: str = "") -> tuple[Path, dict[str, object]]:
     BACKUP_ROOT.mkdir(parents=True, exist_ok=True)
     snap_name = f"{prefix}{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
     backup_dir = BACKUP_ROOT / snap_name
-    backup_dir.mkdir(parents=False, exist_ok=False)
+    tmp_dir = BACKUP_ROOT / f".tmp-{snap_name}"
+    tmp_dir.mkdir(parents=False, exist_ok=False)
+    try:
+        entries: dict[str, object] = {}
+        for _, home_rel in ALL_PAIRS:
+            entries[home_rel] = _snapshot_entry(_target_path(home_rel), tmp_dir, f"files/{home_rel}")
 
-    entries: dict[str, object] = {}
-    for _, home_rel in ALL_PAIRS:
-        entries[home_rel] = _snapshot_entry(_target_path(home_rel), backup_dir, f"files/{home_rel}")
-
-    noctalia_state = _snapshot_entry(_noctalia_state_path(), backup_dir, "state/noctalia/settings.toml")
-    manifest: dict[str, object] = {
-        "version": 1,
-        "created_at": datetime.now().isoformat(timespec="seconds"),
-        "complete": True,
-        "entries": entries,
-        "noctalia_state": noctalia_state,
-    }
-    write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+        noctalia_state = _snapshot_entry(_noctalia_state_path(), tmp_dir, "state/noctalia/settings.toml")
+        manifest: dict[str, object] = {
+            "version": 1,
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "complete": True,
+            "entries": entries,
+            "noctalia_state": noctalia_state,
+        }
+        write_atomic(tmp_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+        tmp_dir.rename(backup_dir)
+    except Exception:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        raise
     return backup_dir, manifest
 
 
+def _has_required_payload(snap: Path, entry: object) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    state = entry.get("state")
+    if state == "file":
+        backup_rel = entry.get("backup_rel")
+        return isinstance(backup_rel, str) and (snap / backup_rel).is_file()
+    if state == "symlink":
+        return isinstance(entry.get("link_target"), str)
+    return state == "absent"
+
+
 def _is_valid_snapshot(snap: Path) -> tuple[bool, str]:
+    if _is_temp_snapshot(snap):
+        return False, "incomplete/temp"
     manifest_path = snap / "manifest.json"
     if manifest_path.is_file():
         try:
             data = json.loads(manifest_path.read_text(encoding="utf-8"))
         except Exception:
             return False, "incomplete/invalid"
-        valid = (
+        if not (
             isinstance(data, dict)
             and data.get("version") == 1
             and data.get("complete") is True
             and isinstance(data.get("entries"), dict)
-        )
-        return (True, "manifest v1") if valid else (False, "incomplete/invalid")
+        ):
+            return False, "incomplete/invalid"
+        for entry in data["entries"].values():
+            if not _has_required_payload(snap, entry):
+                return False, "incomplete/missing payload"
+        noctalia_state = data.get("noctalia_state")
+        if noctalia_state is not None and not _has_required_payload(snap, noctalia_state):
+            return False, "incomplete/missing payload"
+        return True, "manifest v1"
+    if (snap / "files").is_dir() or (snap / "state").is_dir():
+        return False, "incomplete v1"
     has_file = any(p.is_file() for p in snap.rglob("*"))
     return (True, "legacy") if has_file else (False, "incomplete/invalid")
 
@@ -783,31 +821,46 @@ def _prune_snapshots(keep: int = 4, protect: set[Path] | None = None) -> None:
     if not BACKUP_ROOT.is_dir():
         return
     protected = {p.resolve() for p in (protect or set())}
-    snapshots = sorted([p for p in BACKUP_ROOT.iterdir() if p.is_dir()], reverse=True)
-    for stale in snapshots[keep:]:
-        if stale.resolve() in protected:
+    regular: list[Path] = []
+    pre_restore: list[Path] = []
+    for p in BACKUP_ROOT.iterdir():
+        if not p.is_dir():
             continue
-        shutil.rmtree(stale, ignore_errors=True)
+        if _is_temp_snapshot(p):
+            if p.resolve() not in protected:
+                shutil.rmtree(p, ignore_errors=True)
+        elif p.name.startswith("pre-restore_"):
+            pre_restore.append(p)
+        else:
+            regular.append(p)
+    for group in (regular, pre_restore):
+        group.sort(key=_snapshot_sort_key, reverse=True)
+        for stale in group[keep:]:
+            if stale.resolve() in protected:
+                continue
+            shutil.rmtree(stale, ignore_errors=True)
 
 
-def _restore_entry(backup_dir: Path, entry: dict[str, object], dst: Path) -> bool:
+def _restore_entry(backup_dir: Path, entry: dict[str, object], dst: Path) -> str:
     state = entry.get("state")
     if state == "file":
         backup_rel = entry.get("backup_rel")
         if not isinstance(backup_rel, str):
-            return False
+            print(f"ERROR: Invalid backup_rel for {dst}", file=sys.stderr)
+            return "failed"
         src = backup_dir / backup_rel
         if not src.is_file():
-            print(f"WARNING: Missing backup file for {dst}: {src}", file=sys.stderr)
-            return False
+            print(f"ERROR: Missing backup file for {dst}: {src}", file=sys.stderr)
+            return "failed"
         copy_atomic(src, dst)
-        return True
+        return "restored"
     if state == "symlink":
         link_target = entry.get("link_target")
         if not isinstance(link_target, str):
-            return False
+            print(f"ERROR: Invalid link_target for {dst}", file=sys.stderr)
+            return "failed"
         _symlink_atomic(link_target, dst)
-        return True
+        return "restored"
     if state == "absent":
         if dst.exists() or dst.is_symlink():
             deployed_sha = entry.get("deployed_sha256")
@@ -818,15 +871,20 @@ def _restore_entry(backup_dir: Path, entry: dict[str, object], dst: Path) -> boo
                 and _sha256(dst) == deployed_sha
             ):
                 dst.unlink()
-                return True
+                return "restored"
             print(f"NOTE: Preserving modified/untracked file: {dst}")
-        return False
-    return False
+        return "skipped"
+    print(f"ERROR: Unknown snapshot entry state {state!r} for {dst}", file=sys.stderr)
+    return "failed"
 
 
 def run_restore(target: str) -> int:
     snapshots = (
-        sorted([p for p in BACKUP_ROOT.iterdir() if p.is_dir()], reverse=True)
+        sorted(
+            [p for p in BACKUP_ROOT.iterdir() if p.is_dir() and not _is_temp_snapshot(p)],
+            key=_snapshot_sort_key,
+            reverse=True,
+        )
         if BACKUP_ROOT.is_dir()
         else []
     )
@@ -845,8 +903,10 @@ def run_restore(target: str) -> int:
         return 1
 
     if target == "latest":
+        regular = [s for s in snapshots if not s.name.startswith("pre-restore_")]
+        pre_snaps = [s for s in snapshots if s.name.startswith("pre-restore_")]
         chosen: tuple[Path, str] | None = None
-        for snap in snapshots:
+        for snap in regular + pre_snaps:
             valid, kind = _is_valid_snapshot(snap)
             if valid:
                 chosen = (snap, kind)
@@ -866,21 +926,30 @@ def run_restore(target: str) -> int:
             return 1
 
     pre_dir, _ = _create_snapshot(prefix="pre-restore_")
+    _prune_snapshots(keep=4, protect={pre_dir, backup_dir})
     print(f"==> Saved pre-restore safety snapshot to: {pre_dir}")
     print(f"==> Restoring configs from: {backup_dir} ({kind})")
 
     restored = 0
+    failed = 0
     if kind == "manifest v1":
         manifest = json.loads((backup_dir / "manifest.json").read_text(encoding="utf-8"))
         entries = manifest.get("entries", {})
         if isinstance(entries, dict):
             for home_rel, entry in sorted(entries.items()):
-                if isinstance(entry, dict) and _restore_entry(backup_dir, entry, _target_path(home_rel)):
-                    restored += 1
+                if isinstance(entry, dict):
+                    status = _restore_entry(backup_dir, entry, _target_path(home_rel))
+                    if status == "restored":
+                        restored += 1
+                    elif status == "failed":
+                        failed += 1
         noctalia_state = manifest.get("noctalia_state")
         if isinstance(noctalia_state, dict):
-            if _restore_entry(backup_dir, noctalia_state, _noctalia_state_path()):
+            status = _restore_entry(backup_dir, noctalia_state, _noctalia_state_path())
+            if status == "restored":
                 restored += 1
+            elif status == "failed":
+                failed += 1
     else:
         for src in sorted(backup_dir.rglob("*")):
             if not src.is_file():
@@ -899,9 +968,10 @@ def run_restore(target: str) -> int:
     if power_idle_bin.is_file():
         subprocess.run([str(power_idle_bin), "--no-reload"], check=False)
 
-    print(f"==> Restored/reverted {restored} file(s). Validating and reloading live desktop...")
-    if not _validate_and_reload():
-        print(f"\n✗ RESTORE COMPLETED WITH ERRORS. Pre-restore snapshot: {pre_dir}", file=sys.stderr)
+    print(f"==> Restored/reverted {restored} file(s), failed {failed}. Validating and reloading live desktop...")
+    reloaded = _validate_and_reload()
+    if failed > 0 or not reloaded:
+        print(f"\n✗ PARTIAL RESTORE OR RELOAD ERRORS (failed={failed}). Pre-restore snapshot: {pre_dir}", file=sys.stderr)
         return 1
 
     print("\n✓ RESTORE COMPLETED SUCCESSFULLY!")
@@ -925,6 +995,12 @@ def run_deploy(skip_pkg: bool) -> int:
             "noctalia pre-validation",
         ):
             return 1
+    if shutil.which("luciole"):
+        if not _run_checked(
+            ["luciole", "config", "validate", str(ROOT / "config/luciole/config.toml")],
+            "luciole pre-validation",
+        ):
+            return 1
 
     backup_dir, manifest = _create_snapshot()
     print(f"==> Backing up existing configs to: {backup_dir}")
@@ -940,7 +1016,8 @@ def run_deploy(skip_pkg: bool) -> int:
 
     qt_src, qt_dst = ROOT / "config/qt6ct/qt6ct.conf", _target_path(".config/qt6ct/qt6ct.conf")
     if qt_src.is_file():
-        write_atomic(qt_dst, qt_src.read_text(encoding="utf-8").replace("__HOME__", str(HOME)))
+        qt_text = qt_src.read_text(encoding="utf-8").replace("__CONFIG_DIR__", str(_config_dir())).replace("__HOME__", str(HOME))
+        write_atomic(qt_dst, qt_text)
 
     mime_src, mime_dst = ROOT / "config/mimeapps.list", _target_path(".config/mimeapps.list")
     if mime_src.is_file():
@@ -991,6 +1068,15 @@ def run_deploy(skip_pkg: bool) -> int:
     if not _validate_and_reload():
         print(f"\n✗ INSTALLATION COMPLETED WITH ERRORS. Backup available at: {backup_dir}", file=sys.stderr)
         return 1
+
+    # Refresh deployed hashes after templates-apply so generated theme updates are tracked accurately.
+    if isinstance(entries, dict):
+        for home_rel, entry in entries.items():
+            if isinstance(entry, dict) and entry.get("state") == "absent":
+                dst = _target_path(home_rel)
+                if dst.is_file() and not dst.is_symlink():
+                    entry["deployed_sha256"] = _sha256(dst)
+        write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
     print("\n✓ INSTALLATION COMPLETED SUCCESSFULLY!")
     print(f'Optional system provisioning (review flags before running): sudo bash "{ROOT}/scripts/cachyos-system-setup.sh" --help')

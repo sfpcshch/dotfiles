@@ -3,6 +3,7 @@
 
 import importlib.machinery
 import importlib.util
+import json
 import os
 import shutil
 import stat
@@ -90,14 +91,13 @@ class TestDotfiles(unittest.TestCase):
         for path in dot.collect_leaf_paths(repo_cfg):
             dot._delete_leaf_path(state_cfg, path)
         del state_cfg["theme"]["community_palette"]
-        del state_cfg["lockscreen_widgets"]
         dot._prune_empty_dicts(state_cfg)
         dumped = dot.dump_toml(state_cfg)
         reparsed = tomllib.loads(dumped)
         self.assertEqual(reparsed, state_cfg)
         self.assertIn("wallpaper", reparsed)
         self.assertNotIn("widget", reparsed)
-        self.assertNotIn("lockscreen_widgets", reparsed)
+        self.assertIn("lockscreen_widgets", reparsed)
 
     def test_power_idle_ac_and_battery_profiles(self) -> None:
         has_noctalia = shutil.which("noctalia") is not None
@@ -372,7 +372,7 @@ class TestDotfiles(unittest.TestCase):
                 "XDG_STATE_HOME": str(fake_state),
                 "DBUS_SESSION_BUS_ADDRESS": "",
             }
-            fake_which = lambda name: None if name in ("umbriel", "noctalia", "update-desktop-database", "fc-cache", "gsettings", "systemctl", "busctl") else shutil.which(name)
+            fake_which = lambda name: None if name in ("umbriel", "noctalia", "luciole", "update-desktop-database", "fc-cache", "gsettings", "systemctl", "busctl") else None
             with (
                 mock.patch.dict(os.environ, env_override),
                 mock.patch.object(dot, "HOME", fake_home),
@@ -569,6 +569,228 @@ class TestDotfiles(unittest.TestCase):
             self.assertEqual(ok_res.returncode, 0)
             self.assertFalse(marker.exists())
             self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "set power-saver")
+
+    def test_restore_latest_ignores_pre_restore_and_prunes_by_timestamp(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            backups = td_path / "backups"
+            backups.mkdir()
+            fake_cfg = td_path / "config"
+            fake_state = td_path / "state"
+            target_file = fake_cfg / "ghostty" / "config.ghostty"
+            target_file.parent.mkdir(parents=True)
+            target_file.write_text("live\n", encoding="utf-8")
+
+            def make_snap(name: str, content: str) -> Path:
+                snap = backups / name
+                f = snap / "files/.config/ghostty/config.ghostty"
+                f.parent.mkdir(parents=True)
+                f.write_text(content, encoding="utf-8")
+                manifest = {
+                    "version": 1,
+                    "created_at": "2026-12-20T00:00:00",
+                    "complete": True,
+                    "entries": {
+                        ".config/ghostty/config.ghostty": {
+                            "state": "file",
+                            "backup_rel": "files/.config/ghostty/config.ghostty",
+                        }
+                    },
+                    "noctalia_state": {"state": "absent"},
+                }
+                (snap / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+                return snap
+
+            make_snap("20261220_100000_000001", "old-deploy\n")
+            make_snap("20261220_120000_000001", "newest-deploy\n")
+            make_snap("pre-restore_20261220_110000_000001", "old-pre\n")
+            for i in range(4):
+                make_snap(f"pre-restore_20261220_13000{i}_000001", f"pre-{i}\n")
+
+            with (
+                mock.patch.object(dot, "BACKUP_ROOT", backups),
+                mock.patch.object(dot, "HOME", td_path),
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state)}),
+                mock.patch.object(dot.shutil, "which", return_value=None),
+                mock.patch.object(dot, "_validate_and_reload", return_value=True),
+            ):
+                self.assertEqual(dot.run_restore("latest"), 0)
+                self.assertEqual(target_file.read_text(encoding="utf-8"), "newest-deploy\n")
+                remaining_regular = sorted(p.name for p in backups.iterdir() if p.is_dir() and not p.name.startswith("pre-restore_"))
+                remaining_pre = sorted(p.name for p in backups.iterdir() if p.is_dir() and p.name.startswith("pre-restore_"))
+                self.assertIn("20261220_120000_000001", remaining_regular)
+                self.assertEqual(len(remaining_pre), 4)
+                self.assertNotIn("pre-restore_20261220_110000_000001", remaining_pre)
+
+    def test_snapshot_rejects_interrupted_v1_and_missing_payload(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            backups = td_path / "backups"
+            backups.mkdir()
+
+            interrupted = backups / "20261220_150000_000001"
+            (interrupted / "files/.config/fish").mkdir(parents=True)
+            (interrupted / "files/.config/fish/config.fish").write_text("# partial\n", encoding="utf-8")
+
+            missing_payload = backups / "20261220_150001_000001"
+            missing_payload.mkdir()
+            manifest = {
+                "version": 1,
+                "complete": True,
+                "entries": {
+                    ".config/ghostty/config.ghostty": {
+                        "state": "file",
+                        "backup_rel": "files/.config/ghostty/config.ghostty",
+                    }
+                },
+            }
+            (missing_payload / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            temp_dir = backups / ".tmp-20261220_150002_000001"
+            temp_dir.mkdir()
+
+            with mock.patch.object(dot, "BACKUP_ROOT", backups):
+                self.assertEqual(dot._is_valid_snapshot(interrupted), (False, "incomplete v1"))
+                self.assertEqual(dot._is_valid_snapshot(missing_payload), (False, "incomplete/missing payload"))
+                self.assertEqual(dot._is_valid_snapshot(temp_dir), (False, "incomplete/temp"))
+                self.assertEqual(dot.run_restore("latest"), 1)
+
+    def test_wallpaper_ipc_failure_returns_nonzero(self) -> None:
+        wp_path = ROOT / "bin/wallpaper"
+        loader = importlib.machinery.SourceFileLoader("wallpaper_mod_fail", str(wp_path))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        assert spec is not None
+        wp = importlib.util.module_from_spec(spec)
+        loader.exec_module(wp)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            cache_dir = td_path / "cache"
+            pool_dir = cache_dir / "pool"
+            pool_dir.mkdir(parents=True)
+            img1 = cache_dir / "wall1.jpg"
+            img1.write_bytes(b"old")
+            pool_img = pool_dir / "wall2.jpg"
+            pool_img.write_bytes(b"new")
+            (cache_dir / "history.log").write_text(f"{img1}\n", encoding="utf-8")
+            (cache_dir / "history.pos").write_text("1\n", encoding="utf-8")
+
+            with (
+                mock.patch.object(wp, "CACHE_DIR", cache_dir),
+                mock.patch.object(wp, "POOL_DIR", pool_dir),
+                mock.patch.object(wp, "HISTORY_FILE", cache_dir / "history.log"),
+                mock.patch.object(wp, "POS_FILE", cache_dir / "history.pos"),
+                mock.patch.object(wp, "CYCLE_LOCK", td_path / "cycle.lock"),
+                mock.patch.object(wp, "notify") as mock_notify,
+                mock.patch.object(wp.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)),
+                mock.patch.object(wp.subprocess, "Popen") as mock_popen,
+            ):
+                self.assertFalse(wp.cycle_wallpaper("next", allow_sync_download=True))
+                mock_notify.assert_called_once()
+                mock_popen.assert_not_called()
+
+    def test_wallpaper_sync_download_yields_to_newer_navigation(self) -> None:
+        wp_path = ROOT / "bin/wallpaper"
+        loader = importlib.machinery.SourceFileLoader("wallpaper_mod_race", str(wp_path))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        assert spec is not None
+        wp = importlib.util.module_from_spec(spec)
+        loader.exec_module(wp)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            cache_dir = td_path / "cache"
+            pool_dir = cache_dir / "pool"
+            pool_dir.mkdir(parents=True)
+            img1 = cache_dir / "wall1.jpg"
+            img2 = cache_dir / "wall2.jpg"
+            img1.write_bytes(b"1")
+            img2.write_bytes(b"2")
+            history = cache_dir / "history.log"
+            pos = cache_dir / "history.pos"
+            history.write_text(f"{img1}\n{img2}\n", encoding="utf-8")
+            pos.write_text("2\n", encoding="utf-8")
+
+            def fake_download(target_dir: Path) -> Path:
+                pos.write_text("1\n", encoding="utf-8")
+                dl = target_dir / "wall3.jpg"
+                dl.write_bytes(b"3")
+                return dl
+
+            with (
+                mock.patch.object(wp, "CACHE_DIR", cache_dir),
+                mock.patch.object(wp, "POOL_DIR", pool_dir),
+                mock.patch.object(wp, "HISTORY_FILE", history),
+                mock.patch.object(wp, "POS_FILE", pos),
+                mock.patch.object(wp, "CYCLE_LOCK", td_path / "cycle.lock"),
+                mock.patch.object(wp, "notify"),
+                mock.patch.object(wp, "download_single_to", side_effect=fake_download),
+                mock.patch.object(wp, "_apply_wallpaper_and_commit") as mock_apply,
+            ):
+                self.assertTrue(wp.cycle_wallpaper("next", allow_sync_download=True))
+                mock_apply.assert_not_called()
+                self.assertTrue((pool_dir / "wall3.jpg").is_file())
+                self.assertFalse((cache_dir / "wall3.jpg").exists())
+                self.assertEqual(pos.read_text(encoding="utf-8"), "1\n")
+
+    def test_power_idle_retry_marker_separates_reload_and_profile(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            bin_dir = td_path / "bin"
+            bin_dir.mkdir()
+            ppctl_log = td_path / "ppctl.log"
+            noc_log = td_path / "noc.log"
+            marker = td_path / "retry.marker"
+            target = td_path / "zz-power-idle.toml"
+
+            env = {
+                "PATH": str(bin_dir),
+                "POWER_IDLE_FORCE_MODE": "battery",
+                "POWER_IDLE_TARGET_PATH": str(target),
+                "POWER_IDLE_RETRY_MARKER": str(marker),
+            }
+            subprocess.run(
+                [sys.executable, "-B", str(ROOT / "bin/power-idle"), "--no-reload"],
+                env=env,
+                check=True,
+            )
+
+            noc_shim = bin_dir / "noctalia"
+            noc_shim.write_text(f"#!/bin/sh\necho \"$@\" >> '{noc_log}'\nexit 0\n", encoding="utf-8")
+            noc_shim.chmod(0o755)
+            ppctl_shim = bin_dir / "powerprofilesctl"
+            ppctl_shim.write_text(f"#!/bin/sh\necho \"$@\" >> '{ppctl_log}'\nexit 0\n", encoding="utf-8")
+            ppctl_shim.chmod(0o755)
+
+            marker.write_text("reload\n", encoding="utf-8")
+            res = subprocess.run(
+                [sys.executable, "-B", str(ROOT / "bin/power-idle")],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0)
+            self.assertFalse(marker.exists())
+            self.assertIn("msg config-reload", noc_log.read_text(encoding="utf-8"))
+            self.assertFalse(ppctl_log.exists())
+
+    def test_qt6ct_respects_custom_xdg_config_home(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_cfg = td_path / "custom_xdg_config"
+            fake_state = td_path / "custom_xdg_state"
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state)}),
+                mock.patch.object(dot, "HOME", td_path),
+                mock.patch.object(dot, "BACKUP_ROOT", fake_state / "dotfiles" / "backups"),
+                mock.patch.object(dot.shutil, "which", return_value=None),
+                mock.patch.object(dot, "_validate_and_reload", return_value=True),
+            ):
+                self.assertEqual(dot.run_deploy(skip_pkg=True), 0)
+                qt_live = (fake_cfg / "qt6ct" / "qt6ct.conf").read_text(encoding="utf-8")
+                self.assertIn(f"color_scheme_path={fake_cfg}/qt6ct/colors/noctalia.conf", qt_live)
+                saved = dot.transform_qt6ct_save(qt_live, None)
+                self.assertIn("color_scheme_path=__CONFIG_DIR__/qt6ct/colors/noctalia.conf", saved)
 
 
 if __name__ == "__main__":
