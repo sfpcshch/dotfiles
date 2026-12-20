@@ -85,7 +85,7 @@ style = "regular"
 hide_when_empty = false
 show_labels = false
 capsule_radius = 0
-pill_scale = 0.40
+pill_scale = 0.52
 active_pill_size = 2.4
 inactive_pill_size = 0.7
 change_color_on_hover = true
@@ -176,6 +176,3 @@ enabled = true
 
 [audio]
 sound_theme = "macos-sequoia"
-
-[battery]
-warning_threshold = 15

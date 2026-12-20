@@ -30,19 +30,8 @@ mode = "stacking"
 gap = 0
 client_maximize = "edges"
 
-[layout.scrolling]
-default_extent_fraction = 0.5
-center_focused = "on_overflow"
-center_on_overview_select = true
-
-[layout.tabs]
-middle_click_closes = true
-
-[workspaces]
-back_and_forth = true
-
 # ==============================================================================
-# Appearance — Sharp 0px Corners, Slim Titlebar, Native GPU Square Controls & Blur
+# Appearance — Sharp 0px Corners, Native Titlebar & Blur
 # ==============================================================================
 [appearance]
 border_width = 1
@@ -50,36 +39,16 @@ corner_radius = 0
 
 [appearance.title_bar]
 mode = "negotiated"
-button_corner_radius = 0
-
-[appearance.tab_bar]
-hide_when_single = true
 
 # ==============================================================================
-# Input — Keyboard, Cursor, Touchpad & Mouse
+# Input — Keyboard & Cursor
 # ==============================================================================
 [input.keyboard]
 numlock_toggle = true
-repeat_delay = 300
-repeat_rate = 40
 
 [input.cursor]
 theme = "Adwaita"
 hide_when_typing = true
-
-[input.touchpad]
-tap_and_drag = true
-tap_button_map = "left_right_middle"
-click_method = "button_areas"
-scroll_method = "two_finger"
-natural_scroll = true
-scroll_factor = 0.55
-disable_while_typing = true
-accel_profile = "adaptive"
-sensitivity = 0.0
-
-[input.mouse]
-natural_scroll = false
 
 # ==============================================================================
 # Keybinds — Windows-style Ergonomics + Native Umbriel/Noctalia Actions
