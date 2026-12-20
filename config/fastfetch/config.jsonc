@@ -4,7 +4,7 @@
     "type": "builtin",
     "source": "cachyos",
     "padding": {
-      "right": 1,
+      "right": 3,
       "left": 0,
       "top": 0
     },
@@ -14,7 +14,7 @@
     }
   },
   "display": {
-    "separator": "  ",
+    "separator": " ",
     "size": {
       "ndigits": 1,
       "spaceBeforeUnit": "never",
@@ -102,7 +102,7 @@
       "type": "disk",
       "key": "󰋊",
       "folders": "/",
-      "format": "{size-used~0,-1}/{size-total~0,-1} ({size-percentage})"
+      "format": "{size-used~0,-2}/{size-total~0,-1} ({size-percentage})"
     },
     {
       "type": "battery",
