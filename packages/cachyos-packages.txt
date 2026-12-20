@@ -51,6 +51,8 @@ mpv
 btop
 fastfetch
 bat
+fd
+fzf
 micro
 cachyos-packageinstaller
 cachy-update

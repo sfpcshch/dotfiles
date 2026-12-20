@@ -228,6 +228,7 @@ default_floating = true
 match.title = "^(Picture-in-Picture|Picture in picture)$"
 default_floating = true
 default_maximize = false
+default_pinned = true
 default_position = { x = 20, y = 20, anchor = "bottom_right" }
 
 # ==============================================================================

@@ -60,7 +60,6 @@ session_position = "bottom_left"
 clipboard_position = "bottom_right"
 
 [theme]
-mode = "dark"
 source = "wallpaper"
 wallpaper_scheme = "m3-tonal-spot"
 terminal_colors = "standard"
