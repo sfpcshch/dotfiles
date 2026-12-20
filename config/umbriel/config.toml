@@ -39,7 +39,6 @@ corner_radius = 0
 
 [appearance.title_bar]
 mode = "negotiated"
-button_glyph = "always"
 
 # ==============================================================================
 # Input — Keyboard & Cursor
