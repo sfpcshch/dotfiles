@@ -305,12 +305,8 @@ def main() -> int:
         cmd_info()
     elif cmd == "refill":
         cmd_refill()
-    elif cmd == "download-one":
-        dest = download_single_to(CACHE_DIR)
-        if dest:
-            print(dest)
     else:
-        print(f"Usage: {Path(sys.argv[0]).name} [boot|next|prev|info|refill|download-one]", file=sys.stderr)
+        print(f"Usage: {Path(sys.argv[0]).name} [boot|next|prev|info|refill]", file=sys.stderr)
         return 1
     return 0
 

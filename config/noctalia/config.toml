@@ -28,7 +28,7 @@ thickness = 24
 [wallpaper.default]
 path = "/usr/share/wallpapers/cachyos-wallpapers/cachysurf4.jpg"
 
-# Idle timeouts (AC vs Battery) are managed by bin/power-idle.sh -> ~/.config/noctalia/zz-power-idle.toml
+# Idle timeouts (AC vs Battery) are managed by bin/power-idle -> ~/.config/noctalia/zz-power-idle.toml
 
 [shell]
 circular_avatar = false
@@ -50,6 +50,7 @@ mru = true
 
 [shell.panel]
 transparency_mode = "glass"
+floating_offset = 4
 control_center_placement = "floating"
 control_center_position = "bottom_right"
 launcher_position = "bottom_center"
@@ -68,10 +69,10 @@ terminal_colors = "standard"
     community_ids = [ "antigravity", "discord", "papirus-icons", "micro", "fastfetch", "fcitx5", "bat", "starship" ]
 
 [hooks]
-started = [ "power-idle.sh --startup" ]
-battery_plugged = [ "power-idle.sh" ]
-battery_charging = [ "power-idle.sh" ]
-battery_discharging = [ "power-idle.sh" ]
+started = [ "power-idle --startup" ]
+battery_plugged = [ "power-idle" ]
+battery_charging = [ "power-idle" ]
+battery_discharging = [ "power-idle" ]
 bluetooth_disabled = [ "rfkill block bluetooth" ]
 
 [widget.Spacer]
@@ -129,6 +130,7 @@ enabled = false
 
 [widget.tray]
 drawer = true
+detached_panel = true
 drawer_columns = 4
 drawer_item_size = 16
 pinned = [ "Fcitx" ]

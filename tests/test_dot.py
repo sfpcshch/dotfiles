@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for dot.py and power-idle.sh (pure stdlib)."""
+"""Unit tests for dot.py and power-idle (pure stdlib)."""
 
 import importlib.machinery
 import importlib.util
@@ -110,7 +110,7 @@ class TestDotfiles(unittest.TestCase):
                     POWER_IDLE_TARGET_PATH=str(target),
                 )
                 subprocess.run(
-                    [str(ROOT / "bin/power-idle.sh"), "--no-reload"],
+                    [str(ROOT / "bin/power-idle"), "--no-reload"],
                     env=env,
                     check=True,
                 )
@@ -119,10 +119,12 @@ class TestDotfiles(unittest.TestCase):
                 behaviors = parsed["idle"]["behavior"]
                 if mode == "ac":
                     self.assertEqual(behaviors["lock"]["timeout"], 900.0)
+                    self.assertEqual(behaviors["screen-off"]["action"], "screen_off")
                     self.assertTrue(behaviors["lock-and-suspend"]["enabled"])
                     self.assertEqual(behaviors["lock-and-suspend"]["timeout"], 5400.0)
                 else:
                     self.assertEqual(behaviors["lock"]["timeout"], 300.0)
+                    self.assertEqual(behaviors["screen-off"]["action"], "screen_off")
                     self.assertTrue(behaviors["lock-and-suspend"]["enabled"])
                 if has_noctalia:
                     res = subprocess.run(
@@ -164,7 +166,7 @@ class TestDotfiles(unittest.TestCase):
             }
             # Seed the file without calling powerprofilesctl.
             subprocess.run(
-                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh"), "--no-reload"],
+                [sys.executable, "-B", str(ROOT / "bin/power-idle"), "--no-reload"],
                 env=env,
                 check=True,
             )
@@ -172,7 +174,7 @@ class TestDotfiles(unittest.TestCase):
 
             # Without --startup, unchanged file should be a complete no-op.
             subprocess.run(
-                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh")],
+                [sys.executable, "-B", str(ROOT / "bin/power-idle")],
                 env=env,
                 check=True,
             )
@@ -180,7 +182,7 @@ class TestDotfiles(unittest.TestCase):
 
             # With --startup, unchanged file must still apply power-saver.
             subprocess.run(
-                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh"), "--startup"],
+                [sys.executable, "-B", str(ROOT / "bin/power-idle"), "--startup"],
                 env=env,
                 check=True,
             )
@@ -297,14 +299,14 @@ class TestDotfiles(unittest.TestCase):
                 "POWER_IDLE_RETRY_MARKER": str(td_path / "retry.marker"),
             }
             subprocess.run(
-                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh"), "--startup"],
+                [sys.executable, "-B", str(ROOT / "bin/power-idle"), "--startup"],
                 env=env,
                 check=True,
             )
             self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "set power-saver")
 
     def test_wallpaper_offline_boot_never_sync_downloads(self) -> None:
-        wp_path = ROOT / "bin/wallpaper.sh"
+        wp_path = ROOT / "bin/wallpaper"
         loader = importlib.machinery.SourceFileLoader("wallpaper_mod", str(wp_path))
         spec = importlib.util.spec_from_loader(loader.name, loader)
         assert spec is not None
@@ -490,7 +492,7 @@ class TestDotfiles(unittest.TestCase):
             self.assertNotEqual(ctx.exception.code, 0)
 
     def test_wallpaper_failed_apply_rolls_back_pool_and_history(self) -> None:
-        wp_path = ROOT / "bin/wallpaper.sh"
+        wp_path = ROOT / "bin/wallpaper"
         loader = importlib.machinery.SourceFileLoader("wallpaper_mod_rb", str(wp_path))
         spec = importlib.util.spec_from_loader(loader.name, loader)
         assert spec is not None
@@ -547,7 +549,7 @@ class TestDotfiles(unittest.TestCase):
                 "POWER_IDLE_RETRY_MARKER": str(marker),
             }
             fail_res = subprocess.run(
-                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh")],
+                [sys.executable, "-B", str(ROOT / "bin/power-idle")],
                 env=env,
                 capture_output=True,
                 text=True,
@@ -559,7 +561,7 @@ class TestDotfiles(unittest.TestCase):
             ppctl_shim.write_text(f"#!/bin/sh\necho \"$@\" >> '{log_file}'\n", encoding="utf-8")
             ppctl_shim.chmod(0o755)
             ok_res = subprocess.run(
-                [sys.executable, "-B", str(ROOT / "bin/power-idle.sh")],
+                [sys.executable, "-B", str(ROOT / "bin/power-idle")],
                 env=env,
                 capture_output=True,
                 text=True,

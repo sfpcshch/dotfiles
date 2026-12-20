@@ -38,9 +38,8 @@ STATE_DIR = _state_dir()
 BACKUP_ROOT = STATE_DIR / "dotfiles" / "backups"
 
 PLAIN_FILES = [
-    ("bin/power-idle.sh", ".local/bin/power-idle.sh"),
-    ("bin/wallpaper.sh", ".local/bin/wallpaper.sh"),
-    ("bin/xdg-terminal-exec", ".local/bin/xdg-terminal-exec"),
+    ("bin/power-idle", ".local/bin/power-idle"),
+    ("bin/wallpaper", ".local/bin/wallpaper"),
     ("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty"),
     ("config/autostart/org.fcitx.Fcitx5.desktop", ".config/autostart/org.fcitx.Fcitx5.desktop"),
     ("config/btop/btop.conf", ".config/btop/btop.conf"),
@@ -631,7 +630,7 @@ def check_noctalia_shadows() -> list[tuple[str, object, object]]:
     state_cfg = tomllib.loads(state_path.read_text(encoding="utf-8"))
     diffs = find_noctalia_shadow_diffs(repo_cfg, state_cfg)
     if "idle" in state_cfg and not any(k == "idle" or k.startswith("idle.") for k, _, _ in diffs):
-        diffs.append(("idle", "<managed by power-idle.sh>", state_cfg["idle"]))
+        diffs.append(("idle", "<managed by power-idle>", state_cfg["idle"]))
     if isinstance(repo_cfg.get("theme"), dict) and repo_cfg["theme"].get("source") == "wallpaper":
         if isinstance(state_cfg.get("theme"), dict) and "community_palette" in state_cfg["theme"]:
             diffs.append(("theme.community_palette", None, state_cfg["theme"]["community_palette"]))
@@ -891,12 +890,12 @@ def run_restore(target: str) -> int:
             copy_atomic(src, dst)
             restored += 1
 
-    for script in ("power-idle.sh", "wallpaper.sh", "xdg-terminal-exec"):
+    for script in ("power-idle", "wallpaper"):
         p = HOME / ".local/bin" / script
         if p.exists() and not p.is_symlink():
             p.chmod(p.stat().st_mode | 0o111)
 
-    power_idle_bin = HOME / ".local/bin/power-idle.sh"
+    power_idle_bin = HOME / ".local/bin/power-idle"
     if power_idle_bin.is_file():
         subprocess.run([str(power_idle_bin), "--no-reload"], check=False)
 
@@ -948,7 +947,7 @@ def run_deploy(skip_pkg: bool) -> int:
         live_mime = mime_dst.read_text(encoding="utf-8") if mime_dst.is_file() else None
         write_atomic(mime_dst, merge_mimeapps_deploy(mime_src.read_text(encoding="utf-8"), live_mime))
 
-    for script in ("power-idle.sh", "wallpaper.sh", "xdg-terminal-exec"):
+    for script in ("power-idle", "wallpaper"):
         p = HOME / ".local/bin" / script
         if p.exists() and not p.is_symlink():
             p.chmod(p.stat().st_mode | 0o111)
@@ -965,7 +964,7 @@ def run_deploy(skip_pkg: bool) -> int:
 
     clean_noctalia_state()
 
-    power_idle_bin = HOME / ".local/bin/power-idle.sh"
+    power_idle_bin = HOME / ".local/bin/power-idle"
     if power_idle_bin.is_file():
         subprocess.run([str(power_idle_bin), "--no-reload"], check=False)
 

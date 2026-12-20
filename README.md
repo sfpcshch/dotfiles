@@ -152,7 +152,7 @@ umbriel msg cheatsheet-toggle
 noctalia msg theme-mode-toggle
 
 # Cycle to the next wallpaper:
-wallpaper.sh next
+wallpaper next
 
 # Open Noctalia settings:
 noctalia msg settings-toggle
@@ -163,8 +163,8 @@ python3 -B -m unittest discover -s tests -v
 
 ### Behavior Notes
 
-* **Boot wallpaper & Monet palette:** `wallpaper.sh boot` automatically advances to the next wallpaper on login/boot using the local pool/cache (without blocking boot if offline) and refreshes the Noctalia Monet palette.
-* **AC vs Battery power & idle policy:** `power-idle.sh` generates `~/.config/noctalia/zz-power-idle.toml` via Noctalia's `started` (`--startup`) and battery hooks — on **AC** it locks and turns off the screen after 15 minutes (`900s`/`905s`) and suspends at 90 minutes (`5400s`; use `Win + C` Caffeine for longer unattended runs); on **Battery** it locks at 5 minutes (`300s`), turns off the screen at `305s`, and suspends at 15 minutes (`900s`). It also switches UPower power profile (`AC → balanced`, `Battery → power-saver`) on boot (`--startup`) and charger plug/unplug without overriding manual `Win + Shift + P` selections while staying on the same power source.
+* **Boot wallpaper & Monet palette:** `wallpaper boot` automatically advances to the next wallpaper on login/boot using the local pool/cache (without blocking boot if offline) and refreshes the Noctalia Monet palette.
+* **AC vs Battery power & idle policy:** `power-idle` generates `~/.config/noctalia/zz-power-idle.toml` via Noctalia's `started` (`--startup`) and battery hooks — on **AC** it locks and turns off the screen after 15 minutes (`900s`/`905s`) and suspends at 90 minutes (`5400s`; use `Win + C` Caffeine for longer unattended runs); on **Battery** it locks at 5 minutes (`300s`), turns off the screen at `305s`, and suspends at 15 minutes (`900s`). It also switches UPower power profile (`AC → balanced`, `Battery → power-saver`) on boot (`--startup`) and charger plug/unplug without overriding manual `Win + Shift + P` selections while staying on the same power source.
 * **Bluetooth state persistence:** Turning Bluetooth off in Noctalia triggers `rfkill block bluetooth`, letting `systemd-rfkill` remember the disabled state across reboots; enabling it in Noctalia unblocks automatically without `sudo`.
 * **Per-machine local overrides (untracked):** `~/.config/umbriel/local.toml` and `~/.config/environment.d/20-local.conf` (see Post-Install Notes above).
 * **Shell defaults:** `config/fish/config.fish` sources `/usr/share/cachyos-fish-config/cachyos-config.fish` when present, so distro shell updates still apply cleanly.
