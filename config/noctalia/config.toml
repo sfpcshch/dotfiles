@@ -147,7 +147,6 @@ left = "exec umbriel msg workspace-toggle-show-desktop"
 
 [widget.battery]
 show_label = true
-hide_when_full = true
 
 [widget.volume]
 show_label = false
@@ -167,7 +166,6 @@ background_opacity = 0.50
 
 [lockscreen]
 blurred_desktop = true
-grace_period_seconds = 5
 
 [nightlight]
 enabled = true

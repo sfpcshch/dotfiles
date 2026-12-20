@@ -880,6 +880,215 @@ class TestDotfiles(unittest.TestCase):
 
             self.assertTrue(valid_old.is_dir())
 
+    def test_noop_deploy_skips_snapshot_and_fccache(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_home = td_path / "home"
+            fake_cfg = td_path / "xdg_config"
+            fake_state = td_path / "xdg_state"
+            fake_backups = fake_state / "dotfiles" / "backups"
+            fake_home.mkdir()
+            fake_cfg.mkdir()
+            fake_state.mkdir()
+
+            def fake_which(name: str) -> str | None:
+                return "/usr/bin/fc-cache" if name == "fc-cache" else None
+
+            called_cmds: list[list[str]] = []
+
+            def fake_run(cmd, **kwargs):
+                called_cmds.append(list(cmd))
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state), "DBUS_SESSION_BUS_ADDRESS": ""}),
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot, "BACKUP_ROOT", fake_backups),
+                mock.patch.object(dot.shutil, "which", side_effect=fake_which),
+                mock.patch.object(dot.subprocess, "run", side_effect=fake_run),
+                mock.patch.object(dot, "_validate_and_reload", return_value=True),
+            ):
+                self.assertEqual(dot.run_deploy(skip_pkg=True), 0)
+                first_snaps = sorted(p.name for p in fake_backups.iterdir() if p.is_dir())
+                self.assertEqual(len(first_snaps), 1)
+                self.assertIn(["fc-cache"], called_cmds)
+
+                called_cmds.clear()
+                stdout_buf = io.StringIO()
+                with contextlib.redirect_stdout(stdout_buf):
+                    self.assertEqual(dot.run_deploy(skip_pkg=True), 0)
+                second_snaps = sorted(p.name for p in fake_backups.iterdir() if p.is_dir())
+                self.assertEqual(second_snaps, first_snaps)
+                self.assertNotIn(["fc-cache"], called_cmds)
+                self.assertIn("skipping backup snapshot", stdout_buf.getvalue())
+
+    def test_prune_preserves_oldest_regular_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            backups = Path(td) / "backups"
+            backups.mkdir()
+            names = [f"20261220_10000{i}_000001" for i in range(6)]
+            for name in names:
+                snap = backups / name
+                payload = snap / "files/.config/ghostty/config.ghostty"
+                payload.parent.mkdir(parents=True)
+                payload.write_text("ok\n", encoding="utf-8")
+                (snap / "manifest.json").write_text(
+                    json.dumps(
+                        {
+                            "version": 1,
+                            "complete": True,
+                            "entries": {
+                                ".config/ghostty/config.ghostty": {
+                                    "state": "file",
+                                    "backup_rel": "files/.config/ghostty/config.ghostty",
+                                }
+                            },
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+
+            with mock.patch.object(dot, "BACKUP_ROOT", backups):
+                dot._prune_snapshots(keep=4)
+
+            remaining = sorted(p.name for p in backups.iterdir() if p.is_dir())
+            self.assertEqual(remaining, [names[0], names[2], names[3], names[4], names[5]])
+
+    def test_diff_detects_non_executable_script(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_home = td_path / "home"
+            fake_cfg = td_path / "cfg"
+            fake_state = td_path / "state"
+            wp = fake_home / ".local/bin/wallpaper"
+            wp.parent.mkdir(parents=True)
+            shutil.copy2(ROOT / "bin/wallpaper", wp)
+            wp.chmod(0o644)
+
+            stdout_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state)}),
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot, "ALL_PAIRS", [("bin/wallpaper", ".local/bin/wallpaper")]),
+                contextlib.redirect_stdout(stdout_buf),
+            ):
+                rc = dot.run_diff()
+            self.assertEqual(rc, 1)
+            self.assertIn("NON-EXECUTABLE LIVE: ~/.local/bin/wallpaper", stdout_buf.getvalue())
+
+    def test_save_returns_nonzero_when_noctalia_shadows_exist(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_root = td_path / "repo"
+            fake_home = td_path / "home"
+            fake_cfg = fake_home / ".config"
+            fake_state = fake_home / ".local/state"
+            (fake_root / "config/noctalia").mkdir(parents=True)
+            (fake_root / "config/noctalia/config.toml").write_text("[widget.battery]\nshow_label = true\n", encoding="utf-8")
+            (fake_cfg / "noctalia").mkdir(parents=True)
+            (fake_cfg / "noctalia/config.toml").write_text("[widget.battery]\nshow_label = true\n", encoding="utf-8")
+            (fake_state / "noctalia").mkdir(parents=True)
+            (fake_state / "noctalia/settings.toml").write_text("[widget.battery]\nshow_label = false\n", encoding="utf-8")
+
+            stderr_buf = io.StringIO()
+            stdout_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state)}),
+                mock.patch.object(dot, "ROOT", fake_root),
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot, "ALL_PAIRS", [("config/noctalia/config.toml", ".config/noctalia/config.toml")]),
+                mock.patch.object(dot.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+            ):
+                rc = dot.run_save()
+                self.assertEqual(rc, 2)
+                self.assertIn("unmerged", stderr_buf.getvalue())
+
+                (fake_state / "noctalia/settings.toml").write_text("[wallpaper.last]\npath = \"/tmp/a.jpg\"\n", encoding="utf-8")
+                rc_clean = dot.run_save()
+                self.assertEqual(rc_clean, 0)
+
+    def test_run_plan_is_readonly_and_reports_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_home = td_path / "home"
+            fake_cfg = td_path / "cfg"
+            fake_state = td_path / "state"
+            (fake_state / "noctalia").mkdir(parents=True)
+            (fake_state / "noctalia/settings.toml").write_text("[bar.default]\nthickness = 36\n", encoding="utf-8")
+
+            stdout_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state), "DBUS_SESSION_BUS_ADDRESS": ""}),
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot.shutil, "which", return_value=None),
+                contextlib.redirect_stdout(stdout_buf),
+            ):
+                rc = dot.run_plan(skip_pkg=True)
+
+            self.assertEqual(rc, 0)
+            out = stdout_buf.getvalue()
+            self.assertIn("Files to create:", out)
+            self.assertIn("GUI overrides to clear:   1", out)
+            self.assertIn("No changes have been applied.", out)
+            self.assertFalse((fake_cfg / "ghostty" / "config.ghostty").exists())
+
+    def test_run_doctor_readonly_in_temp_env(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_home = td_path / "home"
+            fake_cfg = td_path / "cfg"
+            fake_state = td_path / "state"
+            stdout_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state), "SHELL": "/bin/fish"}),
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot.shutil, "which", return_value=None),
+                contextlib.redirect_stdout(stdout_buf),
+            ):
+                rc = dot.run_doctor()
+
+            self.assertEqual(rc, 1)  # Core binaries mocked as missing
+            out = stdout_buf.getvalue()
+            self.assertIn("Desktop", out)
+            self.assertIn("Managed Configs", out)
+            self.assertIn("Theme Palettes", out)
+            self.assertIn("Session & Local Setup", out)
+            self.assertIn("Summary:", out)
+            self.assertFalse(fake_cfg.exists())
+
+    def test_deploy_surfaces_integration_failure_as_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_home = td_path / "home"
+            fake_cfg = td_path / "cfg"
+            fake_state = td_path / "state"
+
+            def fake_run(cmd, **kwargs):
+                if cmd and str(cmd[0]).endswith("power-idle"):
+                    return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="boom")
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state), "DBUS_SESSION_BUS_ADDRESS": ""}),
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot, "BACKUP_ROOT", fake_state / "dotfiles" / "backups"),
+                mock.patch.object(dot.shutil, "which", return_value=None),
+                mock.patch.object(dot.subprocess, "run", side_effect=fake_run),
+                mock.patch.object(dot, "_validate_and_reload", return_value=True),
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+            ):
+                rc = dot.run_deploy(skip_pkg=True)
+
+            self.assertEqual(rc, 0)
+            self.assertIn("power-idle failed", stderr_buf.getvalue())
+            self.assertIn("INSTALLATION COMPLETED WITH WARNINGS", stderr_buf.getvalue())
+            self.assertNotIn("INSTALLATION COMPLETED SUCCESSFULLY", stdout_buf.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

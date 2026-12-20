@@ -15,6 +15,7 @@ import tempfile
 import tomllib
 from datetime import date, datetime, time
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path.home()
@@ -37,31 +38,44 @@ def _target_path(home_rel: str) -> Path:
 STATE_DIR = _state_dir()
 BACKUP_ROOT = STATE_DIR / "dotfiles" / "backups"
 
-PLAIN_FILES = [
-    ("bin/power-idle", ".local/bin/power-idle"),
-    ("bin/wallpaper", ".local/bin/wallpaper"),
-    ("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty"),
-    ("config/autostart/org.fcitx.Fcitx5.desktop", ".config/autostart/org.fcitx.Fcitx5.desktop"),
-    ("config/btop/btop.conf", ".config/btop/btop.conf"),
-    ("config/environment.d/10-desktop.conf", ".config/environment.d/10-desktop.conf"),
-    ("config/fcitx5/conf/classicui.conf", ".config/fcitx5/conf/classicui.conf"),
-    ("config/fish/config.fish", ".config/fish/config.fish"),
-    ("config/fontconfig/conf.d/10-ui-fonts.conf", ".config/fontconfig/conf.d/10-ui-fonts.conf"),
-    ("config/gtk-3.0/gtk.css", ".config/gtk-3.0/gtk.css"),
-    ("config/gtk-3.0/settings.ini", ".config/gtk-3.0/settings.ini"),
-    ("config/gtk-4.0/gtk.css", ".config/gtk-4.0/gtk.css"),
-    ("config/gtk-4.0/settings.ini", ".config/gtk-4.0/settings.ini"),
-    ("config/luciole/config.toml", ".config/luciole/config.toml"),
-    ("config/micro/settings.json", ".config/micro/settings.json"),
-    ("config/noctalia/config.toml", ".config/noctalia/config.toml"),
-    ("config/paru/paru.conf", ".config/paru/paru.conf"),
-    ("config/umbriel/config.toml", ".config/umbriel/config.toml"),
-    ("config/xdg-desktop-portal/umbriel-portals.conf", ".config/xdg-desktop-portal/umbriel-portals.conf"),
-]
+class ManagedFile(NamedTuple):
+    repo_rel: str
+    home_rel: str
+    strategy: str = "copy"
+    executable: bool = False
 
-FCITX_STRIPPED = [
-    ("config/fcitx5/config", ".config/fcitx5/config"),
-]
+
+MANAGED_FILES: tuple[ManagedFile, ...] = (
+    ManagedFile("bin/power-idle", ".local/bin/power-idle", executable=True),
+    ManagedFile("bin/wallpaper", ".local/bin/wallpaper", executable=True),
+    ManagedFile("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty"),
+    ManagedFile("config/autostart/org.fcitx.Fcitx5.desktop", ".config/autostart/org.fcitx.Fcitx5.desktop"),
+    ManagedFile("config/btop/btop.conf", ".config/btop/btop.conf"),
+    ManagedFile("config/environment.d/10-desktop.conf", ".config/environment.d/10-desktop.conf"),
+    ManagedFile("config/fcitx5/conf/classicui.conf", ".config/fcitx5/conf/classicui.conf"),
+    ManagedFile("config/fish/config.fish", ".config/fish/config.fish"),
+    ManagedFile("config/fontconfig/conf.d/10-ui-fonts.conf", ".config/fontconfig/conf.d/10-ui-fonts.conf"),
+    ManagedFile("config/gtk-3.0/gtk.css", ".config/gtk-3.0/gtk.css"),
+    ManagedFile("config/gtk-3.0/settings.ini", ".config/gtk-3.0/settings.ini"),
+    ManagedFile("config/gtk-4.0/gtk.css", ".config/gtk-4.0/gtk.css"),
+    ManagedFile("config/gtk-4.0/settings.ini", ".config/gtk-4.0/settings.ini"),
+    ManagedFile("config/luciole/config.toml", ".config/luciole/config.toml"),
+    ManagedFile("config/micro/settings.json", ".config/micro/settings.json"),
+    ManagedFile("config/noctalia/config.toml", ".config/noctalia/config.toml"),
+    ManagedFile("config/paru/paru.conf", ".config/paru/paru.conf"),
+    ManagedFile("config/umbriel/config.toml", ".config/umbriel/config.toml"),
+    ManagedFile("config/xdg-desktop-portal/umbriel-portals.conf", ".config/xdg-desktop-portal/umbriel-portals.conf"),
+    ManagedFile("config/fcitx5/config", ".config/fcitx5/config", strategy="fcitx_stripped"),
+    ManagedFile("config/fastfetch/config.jsonc", ".config/fastfetch/config.jsonc", strategy="fastfetch_jsonc"),
+    ManagedFile("config/starship.toml", ".config/starship.toml", strategy="starship_palette"),
+    ManagedFile("config/qt6ct/qt6ct.conf", ".config/qt6ct/qt6ct.conf", strategy="qt6ct_template"),
+    ManagedFile("config/mimeapps.list", ".config/mimeapps.list", strategy="mimeapps_merge"),
+)
+
+PLAIN_FILES = [(m.repo_rel, m.home_rel) for m in MANAGED_FILES if m.strategy == "copy"]
+FCITX_STRIPPED = [(m.repo_rel, m.home_rel) for m in MANAGED_FILES if m.strategy == "fcitx_stripped"]
+EXECUTABLE_TARGETS = {m.home_rel for m in MANAGED_FILES if m.executable}
+_MANAGED_BY_REPO = {m.repo_rel: m for m in MANAGED_FILES}
 
 STARSHIP_PAT = re.compile(
     r"# >>> NOCTALIA STARSHIP PALETTE >>>.*?# <<< NOCTALIA STARSHIP PALETTE <<<",
@@ -348,24 +362,21 @@ def merge_mimeapps_deploy(repo_text: str, live_text: str | None) -> str:
     return "\n".join(out) + "\n"
 
 
-SAVE_TRANSFORMS = {
-    "config/fcitx5/config": lambda live, _: strip_ini_comments(live),
-    "config/fastfetch/config.jsonc": transform_fastfetch_save,
-    "config/starship.toml": transform_starship_save,
-    "config/qt6ct/qt6ct.conf": transform_qt6ct_save,
-    "config/mimeapps.list": transform_mimeapps_save,
+_STRATEGY_SAVE_TRANSFORMS = {
+    "fcitx_stripped": lambda live, _: strip_ini_comments(live),
+    "fastfetch_jsonc": transform_fastfetch_save,
+    "starship_palette": transform_starship_save,
+    "qt6ct_template": transform_qt6ct_save,
+    "mimeapps_merge": transform_mimeapps_save,
 }
 
-ALL_PAIRS = (
-    PLAIN_FILES
-    + FCITX_STRIPPED
-    + [
-        ("config/fastfetch/config.jsonc", ".config/fastfetch/config.jsonc"),
-        ("config/starship.toml", ".config/starship.toml"),
-        ("config/qt6ct/qt6ct.conf", ".config/qt6ct/qt6ct.conf"),
-        ("config/mimeapps.list", ".config/mimeapps.list"),
-    ]
-)
+SAVE_TRANSFORMS = {
+    m.repo_rel: _STRATEGY_SAVE_TRANSFORMS[m.strategy]
+    for m in MANAGED_FILES
+    if m.strategy in _STRATEGY_SAVE_TRANSFORMS
+}
+
+ALL_PAIRS = [(m.repo_rel, m.home_rel) for m in MANAGED_FILES]
 
 
 def _split_repo_and_aur(missing: list[str]) -> tuple[list[str], list[str]]:
@@ -457,11 +468,68 @@ def run_save() -> int:
         print("WARNING: Noctalia GUI overrides in settings.toml shadow or will be cleaned by deploy:")
         for path, repo_val, state_val in shadows:
             print(f"  - {path}: repo={repo_val!r} vs settings.toml={state_val!r}")
-        print("Update config/noctalia/config.toml if intended, or run ./install.sh --no-pkg to clear shadow overrides.")
+        print(
+            "These overrides were NOT merged into config/noctalia/config.toml and will be cleared on next deploy.\n"
+            "Update config/noctalia/config.toml if intended, or run ./install.sh --no-pkg to clear shadow overrides."
+        )
+        print("⚠ Dotfiles repository updated, but Noctalia GUI shadow overrides remain unmerged.", file=sys.stderr)
+        subprocess.run(["git", "-C", str(ROOT), "status", "--short"], check=False)
+        return 2
 
     print("✓ Dotfiles repository updated!")
     subprocess.run(["git", "-C", str(ROOT), "status", "--short"], check=False)
     return 0
+
+
+def _compare_pair_texts(repo_rel: str, repo_text: str, live_text: str) -> tuple[str, str]:
+    """Return normalized (repo_text, live_text) suitable for diff and no-op checks."""
+    transform = SAVE_TRANSFORMS.get(repo_rel)
+    norm_live = transform(live_text, repo_text if repo_text else None) if transform else live_text
+    norm_repo = (
+        _normalize_jsonc(repo_text)
+        if repo_rel == "config/fastfetch/config.jsonc" and repo_text
+        else repo_text
+    )
+    return norm_repo, norm_live
+
+
+def _plan_managed_changes() -> tuple[dict[str, str], list[tuple[str, object, object]]]:
+    """Inspect managed files and Noctalia state without mutating disk.
+
+    Returns (file_actions_by_home_rel, noctalia_shadow_diffs) where each action is
+    one of: 'create', 'update', 'chmod', 'unchanged'.
+    """
+    actions: dict[str, str] = {}
+    for repo_rel, home_rel in ALL_PAIRS:
+        src = ROOT / repo_rel
+        dst = _target_path(home_rel)
+        if not src.is_file():
+            actions[home_rel] = "unchanged"
+            continue
+        if dst.is_symlink() or not dst.is_file():
+            actions[home_rel] = "update" if dst.is_symlink() else "create"
+            continue
+        repo_text = src.read_text(encoding="utf-8")
+        live_text = dst.read_text(encoding="utf-8")
+        meta = _MANAGED_BY_REPO.get(repo_rel)
+        strategy = meta.strategy if meta is not None else "copy"
+        if strategy == "qt6ct_template":
+            rendered = repo_text.replace("__CONFIG_DIR__", str(_config_dir())).replace("__HOME__", str(HOME))
+            changed = live_text != rendered
+        elif strategy == "mimeapps_merge":
+            merged = merge_mimeapps_deploy(repo_text, live_text)
+            changed = live_text != merged
+        else:
+            norm_repo, norm_live = _compare_pair_texts(repo_rel, repo_text, live_text)
+            changed = norm_live != norm_repo
+        if changed:
+            actions[home_rel] = "update"
+        elif home_rel in EXECUTABLE_TARGETS and (dst.stat().st_mode & 0o111) == 0:
+            actions[home_rel] = "chmod"
+        else:
+            actions[home_rel] = "unchanged"
+    shadows = check_noctalia_shadows()
+    return actions, shadows
 
 
 def run_diff() -> int:
@@ -475,23 +543,20 @@ def run_diff() -> int:
             diffs += 1
             continue
         live_text = live.read_text(encoding="utf-8")
-        if transform := SAVE_TRANSFORMS.get(repo_rel):
-            live_text = transform(live_text, repo_text if repo.is_file() else None)
-        compare_repo = (
-            _normalize_jsonc(repo_text)
-            if repo_rel == "config/fastfetch/config.jsonc" and repo.is_file()
-            else repo_text
-        )
-        if live_text != compare_repo:
+        compare_repo, norm_live = _compare_pair_texts(repo_rel, repo_text if repo.is_file() else "", live_text)
+        if norm_live != compare_repo:
             diffs += 1
             sys.stdout.writelines(
                 difflib.unified_diff(
                     compare_repo.splitlines(keepends=True),
-                    live_text.splitlines(keepends=True),
+                    norm_live.splitlines(keepends=True),
                     fromfile=f"dotfiles/{repo_rel}",
                     tofile=f"~/{home_rel} (normalized)",
                 )
             )
+        if home_rel in EXECUTABLE_TARGETS and (live.stat().st_mode & 0o111) == 0:
+            print(f"NON-EXECUTABLE LIVE: ~/{home_rel}")
+            diffs += 1
     for path, repo_val, state_val in check_noctalia_shadows():
         diffs += 1
         print(f"SHADOW OVERRIDE ({_noctalia_state_path()}): {path} repo={repo_val!r} live={state_val!r}")
@@ -840,12 +905,22 @@ def _prune_snapshots(keep: int = 4, protect: set[Path] | None = None) -> None:
             pre_restore.append(p)
         else:
             regular.append(p)
-    for group in (regular, pre_restore):
-        group.sort(key=_snapshot_sort_key, reverse=True)
-        for stale in group[keep:]:
-            if stale.resolve() in protected:
-                continue
-            shutil.rmtree(stale, ignore_errors=True)
+    regular.sort(key=_snapshot_sort_key, reverse=True)
+    regular_keep: set[Path] = {p.resolve() for p in regular[:keep]}
+    if len(regular) > keep:
+        # Preserve the oldest valid regular snapshot as a baseline.
+        regular_keep.add(regular[-1].resolve())
+    for stale in regular:
+        resolved = stale.resolve()
+        if resolved in regular_keep or resolved in protected:
+            continue
+        shutil.rmtree(stale, ignore_errors=True)
+
+    pre_restore.sort(key=_snapshot_sort_key, reverse=True)
+    for stale in pre_restore[keep:]:
+        if stale.resolve() in protected:
+            continue
+        shutil.rmtree(stale, ignore_errors=True)
 
 
 def _restore_entry(backup_dir: Path, entry: dict[str, object], dst: Path) -> str:
@@ -985,9 +1060,238 @@ def run_restore(target: str) -> int:
     return 0
 
 
+def _missing_packages() -> list[str] | None:
+    """Return missing package names from packages/cachyos-packages.txt, or None if unavailable."""
+    pkg_file = ROOT / "packages" / "cachyos-packages.txt"
+    if not pkg_file.is_file() or not shutil.which("pacman"):
+        return None
+    pkgs = [
+        l.strip()
+        for l in pkg_file.read_text(encoding="utf-8").splitlines()
+        if l.strip() and not l.strip().startswith("#")
+    ]
+    res = subprocess.run(["pacman", "-T", *pkgs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    missing = [p for p in res.stdout.splitlines() if p.strip()]
+    if res.returncode != 0 and not missing:
+        return None
+    return missing
+
+
+def _noctalia_state_needs_clean() -> bool:
+    repo_path = ROOT / "config/noctalia/config.toml"
+    settings_path = _noctalia_state_path()
+    if not repo_path.is_file() or not settings_path.is_file():
+        return False
+    repo_cfg = _managed_noctalia_cfg()
+    original_text = settings_path.read_text(encoding="utf-8")
+    state_cfg = tomllib.loads(original_text)
+    changed = False
+    for path in collect_leaf_paths(repo_cfg):
+        if _delete_leaf_path(state_cfg, path):
+            changed = True
+    if "idle" in state_cfg:
+        del state_cfg["idle"]
+        changed = True
+    if isinstance(repo_cfg.get("theme"), dict) and repo_cfg["theme"].get("source") == "wallpaper":
+        if isinstance(state_cfg.get("theme"), dict) and "community_palette" in state_cfg["theme"]:
+            del state_cfg["theme"]["community_palette"]
+            changed = True
+    if not changed:
+        return False
+    _prune_empty_dicts(state_cfg)
+    return dump_toml(state_cfg) != original_text
+
+
+def run_plan(skip_pkg: bool) -> int:
+    actions, shadows = _plan_managed_changes()
+    to_create = sorted(h for h, a in actions.items() if a == "create")
+    to_update = sorted(h for h, a in actions.items() if a == "update")
+    to_chmod = sorted(h for h, a in actions.items() if a == "chmod")
+    unchanged = sum(1 for a in actions.values() if a == "unchanged")
+    state_needs_clean = _noctalia_state_needs_clean()
+
+    print("==> Deployment plan (dry-run):")
+    print(f"  Files to create:          {len(to_create)}")
+    for h in to_create:
+        print(f"    + ~/{h}")
+    print(f"  Files to update:          {len(to_update)}")
+    for h in to_update:
+        print(f"    ~ ~/{h}")
+    print(f"  Files to fix +x:          {len(to_chmod)}")
+    for h in to_chmod:
+        print(f"    ! ~/{h}")
+    print(f"  Files unchanged:          {unchanged}")
+    print(f"  Noctalia state cleanup:   {'yes' if state_needs_clean else 'no'}")
+    print(f"  GUI overrides to clear:   {len(shadows)}")
+    for path, repo_val, state_val in shadows:
+        print(f"    - {path}: repo={repo_val!r} vs settings.toml={state_val!r}")
+
+    if not skip_pkg:
+        missing = _missing_packages()
+        if missing is None:
+            print("  Packages to install:      (skipped / pacman unavailable)")
+        else:
+            print(f"  Packages to install:      {len(missing)}")
+            for p in missing:
+                print(f"    + {p}")
+    else:
+        print("  Packages to install:      (skipped via --no-pkg)")
+
+    fontconfig_changed = actions.get(".config/fontconfig/conf.d/10-ui-fonts.conf") in ("create", "update")
+    hooks = ["power-idle --no-reload"]
+    if fontconfig_changed:
+        hooks.append("fc-cache")
+    if shutil.which("gsettings") and os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
+        hooks.append(f"gsettings ({len(GSETTINGS)} keys)")
+    if shutil.which("systemctl"):
+        hooks.append("systemctl --user enable arch-update.timer")
+    if shutil.which("busctl"):
+        hooks.append("fcitx5 classicui reload")
+    print("  Post-deploy hooks:        " + ", ".join(hooks))
+    will_snapshot = bool(to_create or to_update or to_chmod or state_needs_clean)
+    print(f"  Snapshot backup:          {'yes' if will_snapshot else 'no (no-op)'}")
+    print("\nNo changes have been applied.")
+    return 0
+
+
+def _read_fcitx_default_im() -> str | None:
+    profile = _config_dir() / "fcitx5" / "profile"
+    if not profile.is_file():
+        return None
+    for line in profile.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if s.startswith("DefaultIM="):
+            val = s.split("=", 1)[1].strip()
+            return val or None
+    return None
+
+
+def run_doctor() -> int:
+    ok_count = 0
+    warn_count = 0
+    err_count = 0
+
+    def report(level: str, msg: str) -> None:
+        nonlocal ok_count, warn_count, err_count
+        if level == "ok":
+            ok_count += 1
+            print(f"  ✓ {msg}")
+        elif level == "warn":
+            warn_count += 1
+            print(f"  ⚠ {msg}")
+        else:
+            err_count += 1
+            print(f"  ✗ {msg}")
+
+    print("Desktop")
+    for binary in ("umbriel", "noctalia", "luciole", "ghostty"):
+        if shutil.which(binary):
+            report("ok", f"{binary} installed")
+        else:
+            report("err", f"{binary} missing from PATH")
+
+    for name, cmd in (
+        ("umbriel", ["umbriel", "config", "validate"]),
+        ("noctalia", ["noctalia", "config", "validate"]),
+        ("luciole", ["luciole", "config", "validate", str(_config_dir() / "luciole" / "config.toml")]),
+    ):
+        if shutil.which(name):
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if res.returncode == 0:
+                report("ok", f"{name} config valid")
+            else:
+                detail = res.stdout.strip().splitlines()[0] if res.stdout.strip() else f"exit {res.returncode}"
+                report("err", f"{name} config invalid ({detail})")
+
+    if shutil.which("noctalia"):
+        res = subprocess.run(["noctalia", "msg", "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if res.returncode == 0:
+            report("ok", "noctalia shell running")
+        else:
+            report("warn", "noctalia shell not running")
+
+    print("\nManaged Configs")
+    actions, shadows = _plan_managed_changes()
+    drifted = sorted(h for h, a in actions.items() if a in ("create", "update"))
+    non_exec = sorted(h for h, a in actions.items() if a == "chmod")
+    if not drifted and not non_exec:
+        report("ok", "all managed files match repository and permissions")
+    else:
+        for h in drifted:
+            report("warn", f"drift ({actions[h]}): ~/{h}")
+        for h in non_exec:
+            report("err", f"missing executable bit: ~/{h}")
+    if shadows:
+        for path, repo_val, state_val in shadows:
+            report("warn", f"Noctalia GUI shadow override: {path} (repo={repo_val!r}, live={state_val!r})")
+    else:
+        report("ok", "no Noctalia GUI shadow overrides")
+
+    print("\nTheme Palettes")
+    cfg_dir = _config_dir()
+    for label, rel in (
+        ("Umbriel palette", "umbriel/noctalia.toml"),
+        ("GTK3 palette", "gtk-3.0/noctalia.css"),
+        ("GTK4 palette", "gtk-4.0/noctalia.css"),
+        ("Qt6 palette", "qt6ct/colors/noctalia.conf"),
+    ):
+        if (cfg_dir / rel).is_file():
+            report("ok", f"{label} present (~/.config/{rel})")
+        else:
+            report("warn", f"{label} missing (~/.config/{rel})")
+
+    print("\nSession & Local Setup")
+    login_shell = os.environ.get("SHELL", "")
+    if shutil.which("getent"):
+        user = os.environ.get("USER") or Path.home().name
+        res = subprocess.run(["getent", "passwd", user], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        if res.returncode == 0 and ":" in res.stdout:
+            login_shell = res.stdout.strip().rsplit(":", 1)[-1]
+    if login_shell.endswith("/fish"):
+        report("ok", f"login shell is fish ({login_shell})")
+    else:
+        report("warn", f"login shell is {login_shell or 'unknown'} (expected fish)")
+
+    if shutil.which("systemctl"):
+        res = subprocess.run(
+            ["systemctl", "is-active", "power-profiles-daemon"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if res.returncode == 0:
+            report("ok", "power-profiles-daemon active")
+        else:
+            report("warn", "power-profiles-daemon not active")
+
+    if shutil.which("pgrep"):
+        if subprocess.run(["pgrep", "-x", "fcitx5"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            report("ok", "fcitx5 running")
+        else:
+            report("warn", "fcitx5 not running")
+    im = _read_fcitx_default_im()
+    if im:
+        report("ok", f"Fcitx5 DefaultIM configured: {im}")
+    else:
+        report("warn", "no DefaultIM configured in ~/.config/fcitx5/profile")
+
+    if (cfg_dir / "umbriel" / "local.toml").is_file():
+        report("ok", "machine-local Umbriel override present (~/.config/umbriel/local.toml)")
+    else:
+        report("warn", "no ~/.config/umbriel/local.toml (optional per-machine display scale)")
+
+    for app in ("thorium-browser", "mpv"):
+        if shutil.which(app):
+            report("ok", f"{app} installed")
+        else:
+            report("warn", f"{app} not found in PATH")
+
+    print(f"\nSummary: {ok_count} ok, {warn_count} warning(s), {err_count} error(s)")
+    return 1 if err_count > 0 else 0
+
+
 def run_deploy(skip_pkg: bool) -> int:
-    pkg_warnings: list[str] = []
-    if not skip_pkg and not install_packages(warnings=pkg_warnings):
+    warnings: list[str] = []
+    if not skip_pkg and not install_packages(warnings=warnings):
         return 1
 
     print("==> Pre-validating repository configurations...")
@@ -1010,85 +1314,113 @@ def run_deploy(skip_pkg: bool) -> int:
         ):
             return 1
 
-    backup_dir, manifest = _create_snapshot()
-    print(f"==> Backing up existing configs to: {backup_dir}")
+    actions, _ = _plan_managed_changes()
+    state_needs_clean = _noctalia_state_needs_clean()
+    has_file_changes = any(a != "unchanged" for a in actions.values())
+    fontconfig_changed = actions.get(".config/fontconfig/conf.d/10-ui-fonts.conf") in ("create", "update")
+
+    backup_dir: Path | None = None
+    manifest: dict[str, object] | None = None
+    if has_file_changes or state_needs_clean:
+        backup_dir, manifest = _create_snapshot()
+        print(f"==> Backing up existing configs to: {backup_dir}")
+    else:
+        print("==> No managed file changes; skipping backup snapshot.")
 
     print("==> Deploying configuration files...")
-    for repo_rel, home_rel in PLAIN_FILES + FCITX_STRIPPED + [
-        ("config/fastfetch/config.jsonc", ".config/fastfetch/config.jsonc"),
-        ("config/starship.toml", ".config/starship.toml"),
-    ]:
-        src, dst = ROOT / repo_rel, _target_path(home_rel)
-        if src.is_file():
-            copy_atomic(src, dst)
+    for m in MANAGED_FILES:
+        action = actions.get(m.home_rel, "unchanged")
+        src, dst = ROOT / m.repo_rel, _target_path(m.home_rel)
+        if not src.is_file():
+            continue
+        if action in ("create", "update"):
+            if m.strategy == "qt6ct_template":
+                qt_text = src.read_text(encoding="utf-8").replace("__CONFIG_DIR__", str(_config_dir())).replace("__HOME__", str(HOME))
+                write_atomic(dst, qt_text)
+            elif m.strategy == "mimeapps_merge":
+                live_mime = dst.read_text(encoding="utf-8") if dst.is_file() else None
+                write_atomic(dst, merge_mimeapps_deploy(src.read_text(encoding="utf-8"), live_mime))
+            else:
+                copy_atomic(src, dst)
+        if m.executable and dst.exists() and not dst.is_symlink():
+            if action in ("create", "update", "chmod") or (dst.stat().st_mode & 0o111) == 0:
+                dst.chmod(dst.stat().st_mode | 0o111)
 
-    qt_src, qt_dst = ROOT / "config/qt6ct/qt6ct.conf", _target_path(".config/qt6ct/qt6ct.conf")
-    if qt_src.is_file():
-        qt_text = qt_src.read_text(encoding="utf-8").replace("__CONFIG_DIR__", str(_config_dir())).replace("__HOME__", str(HOME))
-        write_atomic(qt_dst, qt_text)
-
-    mime_src, mime_dst = ROOT / "config/mimeapps.list", _target_path(".config/mimeapps.list")
-    if mime_src.is_file():
-        live_mime = mime_dst.read_text(encoding="utf-8") if mime_dst.is_file() else None
-        write_atomic(mime_dst, merge_mimeapps_deploy(mime_src.read_text(encoding="utf-8"), live_mime))
-
-    for script in ("power-idle", "wallpaper"):
-        p = HOME / ".local/bin" / script
-        if p.exists() and not p.is_symlink():
-            p.chmod(p.stat().st_mode | 0o111)
-
-    entries = manifest.get("entries")
-    if isinstance(entries, dict):
-        for home_rel, entry in entries.items():
-            if isinstance(entry, dict) and entry.get("state") == "absent":
-                dst = _target_path(home_rel)
-                if dst.is_file() and not dst.is_symlink():
-                    entry["deployed_sha256"] = _sha256(dst)
-    write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-    _prune_snapshots(keep=4, protect={backup_dir})
+    if backup_dir is not None and manifest is not None:
+        entries = manifest.get("entries")
+        if isinstance(entries, dict):
+            for home_rel, entry in entries.items():
+                if isinstance(entry, dict) and entry.get("state") == "absent":
+                    dst = _target_path(home_rel)
+                    if dst.is_file() and not dst.is_symlink():
+                        entry["deployed_sha256"] = _sha256(dst)
+        write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+        _prune_snapshots(keep=4, protect={backup_dir})
 
     clean_noctalia_state()
 
     power_idle_bin = HOME / ".local/bin/power-idle"
     if power_idle_bin.is_file():
-        subprocess.run([str(power_idle_bin), "--no-reload"], check=False)
+        res = subprocess.run([str(power_idle_bin), "--no-reload"], check=False)
+        if res.returncode != 0:
+            warnings.append("power-idle failed")
 
-    if shutil.which("update-desktop-database"):
-        subprocess.run(["update-desktop-database", str(HOME / ".local/share/applications")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if shutil.which("fc-cache"):
-        subprocess.run(["fc-cache"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if fontconfig_changed and shutil.which("fc-cache"):
+        res = subprocess.run(["fc-cache"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if res.returncode != 0:
+            warnings.append("fc-cache failed")
 
     if shutil.which("gsettings") and os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
         for key, val in GSETTINGS:
-            subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", key, val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            res = subprocess.run(
+                ["gsettings", "set", "org.gnome.desktop.interface", key, val],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if res.returncode != 0:
+                warnings.append(f"gsettings failed ({key})")
 
     if shutil.which("systemctl"):
-        subprocess.run(["systemctl", "--user", "enable", "arch-update.timer"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-    if shutil.which("busctl"):
-        subprocess.run(
-            ["busctl", "--user", "call", "org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1", "ReloadAddonConfig", "s", "classicui"],
+        res = subprocess.run(
+            ["systemctl", "--user", "enable", "arch-update.timer"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        if res.returncode != 0:
+            warnings.append("arch-update.timer enable failed")
+
+    if shutil.which("busctl"):
+        res = subprocess.run(
+            ["busctl", "--user", "call", "org.fcitx.Fcitx5", "/controller", "org.fcitx.Fcitx.Controller1", "ReloadAddonConfig", "s", "classicui"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        if res.returncode != 0:
+            err = (res.stderr or res.stdout).strip()
+            if "ServiceUnknown" not in err and "NameHasNoOwner" not in err:
+                warnings.append("fcitx5 reload failed")
 
     print("==> Validating and reloading live desktop...")
     if not _validate_and_reload():
-        print(f"\n✗ INSTALLATION COMPLETED WITH ERRORS. Backup available at: {backup_dir}", file=sys.stderr)
+        backup_note = f" Backup available at: {backup_dir}" if backup_dir is not None else ""
+        print(f"\n✗ INSTALLATION COMPLETED WITH ERRORS.{backup_note}", file=sys.stderr)
         return 1
 
     # Refresh deployed hashes after templates-apply so generated theme updates are tracked accurately.
-    if isinstance(entries, dict):
-        for home_rel, entry in entries.items():
-            if isinstance(entry, dict) and entry.get("state") == "absent":
-                dst = _target_path(home_rel)
-                if dst.is_file() and not dst.is_symlink():
-                    entry["deployed_sha256"] = _sha256(dst)
-        write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    if backup_dir is not None and manifest is not None:
+        entries = manifest.get("entries")
+        if isinstance(entries, dict):
+            for home_rel, entry in entries.items():
+                if isinstance(entry, dict) and entry.get("state") == "absent":
+                    dst = _target_path(home_rel)
+                    if dst.is_file() and not dst.is_symlink():
+                        entry["deployed_sha256"] = _sha256(dst)
+            write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
-    if pkg_warnings:
+    if warnings:
         print(
-            f"\n⚠ INSTALLATION COMPLETED WITH WARNINGS ({'; '.join(pkg_warnings)})",
+            f"\n⚠ INSTALLATION COMPLETED WITH WARNINGS ({'; '.join(warnings)})",
             file=sys.stderr,
         )
     else:
@@ -1101,6 +1433,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Umbriel + Noctalia CachyOS dotfiles manager")
     parser.add_argument("--no-pkg", "--no-packages", action="store_true", help="Skip package verification/installation")
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("-p", "--plan", action="store_true", help="Show a read-only deployment plan without making changes")
+    group.add_argument("--doctor", action="store_true", help="Run a read-only health check of desktop, configs, and session")
     group.add_argument("-s", "--save", action="store_true", help="Save active $HOME configs back into dotfiles")
     group.add_argument("-d", "--diff", action="store_true", help="Show normalized diff between $HOME and dotfiles")
     group.add_argument(
@@ -1113,10 +1447,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    if args.no_pkg and (args.save or args.diff or args.restore is not None):
-        parser.error("--no-pkg only applies to deploy mode")
+    if args.no_pkg and (args.save or args.diff or args.doctor or args.restore is not None):
+        parser.error("--no-pkg only applies to deploy and --plan modes")
     if args.restore is not None:
         return run_restore(args.restore)
+    if args.doctor:
+        return run_doctor()
+    if args.plan:
+        return run_plan(skip_pkg=args.no_pkg)
     if args.save:
         return run_save()
     if args.diff:

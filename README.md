@@ -19,17 +19,28 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --no-pkg
   ```
 
-* **Preview normalized differences between `$HOME` and `~/dotfiles` (including Noctalia `settings.toml` shadow overrides; exits `1` on drift):**
+* **Preview deployment plan without modifying files (`--no-pkg` optional):**
+  ```fish
+  ./install.sh --plan
+  ./install.sh --plan --no-pkg
+  ```
+
+* **Run a read-only desktop, config, palette, and session health check:**
+  ```fish
+  ./install.sh --doctor
+  ```
+
+* **Preview normalized differences between `$HOME` and `~/dotfiles` (including script executable bits and Noctalia `settings.toml` shadow overrides; exits `1` on drift):**
   ```fish
   ./install.sh --diff
   ```
 
-* **Save running system configs back into the repository (merges new `mimeapps.list` associations while filtering ephemeral `userapp-*` entries, and warns on Noctalia GUI shadow overrides):**
+* **Save running system configs back into the repository (merges new `mimeapps.list` associations while filtering ephemeral `userapp-*` entries; warns and exits `2` when unmerged Noctalia GUI shadow overrides remain in `settings.toml`):**
   ```fish
   ./install.sh --save
   ```
 
-* **Restore managed files from a backup snapshot in `~/.local/state/dotfiles/backups` (manifest v1 snapshots roll back created/modified/symlinked files and auto-save a `pre-restore_` safety snapshot first; does not undo system packages or `/etc` provisioning):**
+* **Restore managed files from a backup snapshot in `~/.local/state/dotfiles/backups` (no-op deploys skip snapshots, the oldest valid regular baseline snapshot is preserved alongside the 4 newest, manifest v1 snapshots roll back created/modified/symlinked files and auto-save a `pre-restore_` safety snapshot first; does not undo system packages or `/etc` provisioning):**
   ```fish
   ./install.sh --restore
   ./install.sh --restore list
@@ -166,7 +177,7 @@ python3 -B -m unittest discover -s tests -v
 * **AC vs Battery power & idle policy:** `power-idle` generates `~/.config/noctalia/zz-power-idle.toml` via Noctalia's `started` (`--startup`) and battery hooks — on **AC** it locks and turns off the screen after 15 minutes (`900s`/`905s`) and suspends at 90 minutes (`5400s`; use `Win + C` Caffeine for longer unattended runs); on **Battery** it locks at 5 minutes (`300s`), turns off the screen at `305s`, and suspends at 15 minutes (`900s`). It also switches UPower power profile (`AC → balanced`, `Battery → power-saver`) on boot (`--startup`) and charger plug/unplug without overriding manual `Win + Shift + P` selections while staying on the same power source.
 * **Bluetooth state persistence:** Turning Bluetooth off in Noctalia triggers `rfkill block bluetooth`, letting `systemd-rfkill` remember the disabled state across reboots; enabling it in Noctalia unblocks automatically without `sudo`.
 * **Per-machine local overrides (untracked):** `~/.config/umbriel/local.toml` and `~/.config/environment.d/20-local.conf` (see Post-Install Notes above).
-* **Native frosted glass (blur-maxxing):** Noctalia shell panels, detached tray drawer (`0.60`), Settings (`settings_window_translucent = true`), Lockscreen (`blurred_desktop = true`), Luciole (`0.78`), and Ghostty (`0.70`) all use native compositor blur with `0px` sharp corners.
+* **Native frosted glass:** Noctalia shell panels, bar/OSD (`0.50`), detached tray drawer (`0.60`), notifications (`0.70`), Settings (`settings_window_translucent = true`), Lockscreen (`blurred_desktop = true`), Luciole (`0.78`), and Ghostty (`0.78`) all use native compositor blur with `0px` sharp corners.
 * **Shell defaults:** `config/fish/config.fish` sources `/usr/share/cachyos-fish-config/cachyos-config.fish` when present, so distro shell updates still apply cleanly.
 * **Technical gotchas (aesthetic/UX settings remain open to experiment):** Keep `equibop` out of Umbriel's `title_bar = "off"` rule (it relies on SSD controls); at `scale = 1.25`, keep bar `thickness` a multiple of `4px` to avoid 1px subpixel seams; `wlr-randr` is intentionally unused.
 
