@@ -35,10 +35,9 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --restore list
   ```
 
-* **Optional CachyOS system provisioning (run separately only if wanted; review opt-in flags with `--help`):**
+* **Optional CachyOS system provisioning (run separately only if wanted; opt-in modules like `--boot-polish`, `--hardware`, `--network` are documented in `--help`):**
   ```fish
   sudo bash scripts/cachyos-system-setup.sh --help
-  sudo bash scripts/cachyos-system-setup.sh --all
   ```
 
 ### Post-Install Notes

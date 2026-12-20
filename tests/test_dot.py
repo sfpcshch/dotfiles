@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Unit tests for dot.py and power-idle (pure stdlib)."""
 
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -791,6 +793,45 @@ class TestDotfiles(unittest.TestCase):
                 self.assertIn(f"color_scheme_path={fake_cfg}/qt6ct/colors/noctalia.conf", qt_live)
                 saved = dot.transform_qt6ct_save(qt_live, None)
                 self.assertIn("color_scheme_path=__CONFIG_DIR__/qt6ct/colors/noctalia.conf", saved)
+
+    def test_deploy_reports_warning_when_aur_package_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_cfg = td_path / "config"
+            fake_state = td_path / "state"
+
+            def fake_which(name: str) -> str | None:
+                return "/usr/bin/paru" if name == "paru" else None
+
+            def fake_run(cmd, **kwargs):
+                if cmd[0] == "pacman" and cmd[1] == "-T":
+                    return subprocess.CompletedProcess(cmd, 1, stdout="fake-aur-pkg\n", stderr="")
+                if cmd[0] == "pacman" and cmd[1] == "-Slq":
+                    return subprocess.CompletedProcess(cmd, 0, stdout="umbriel\n", stderr="")
+                if cmd[0] == "pacman" and cmd[1] == "-Si":
+                    return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="")
+                if cmd[0] == "paru":
+                    return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="build failed")
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state)}),
+                mock.patch.object(dot, "HOME", td_path),
+                mock.patch.object(dot, "BACKUP_ROOT", fake_state / "dotfiles" / "backups"),
+                mock.patch.object(dot.shutil, "which", side_effect=fake_which),
+                mock.patch.object(dot.subprocess, "run", side_effect=fake_run),
+                mock.patch.object(dot, "_validate_and_reload", return_value=True),
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+            ):
+                rc = dot.run_deploy(skip_pkg=False)
+
+            self.assertEqual(rc, 0)
+            self.assertIn("INSTALLATION COMPLETED WITH WARNINGS", stderr_buf.getvalue())
+            self.assertIn("fake-aur-pkg", stderr_buf.getvalue())
+            self.assertNotIn("INSTALLATION COMPLETED SUCCESSFULLY", stdout_buf.getvalue())
 
 
 if __name__ == "__main__":

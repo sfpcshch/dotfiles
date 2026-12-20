@@ -380,7 +380,7 @@ def _split_repo_and_aur(missing: list[str]) -> tuple[list[str], list[str]]:
     return repo, aur
 
 
-def install_packages() -> bool:
+def install_packages(warnings: list[str] | None = None) -> bool:
     os_rel = {}
     if Path("/etc/os-release").is_file():
         for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
@@ -426,8 +426,12 @@ def install_packages() -> bool:
                     f"WARNING: Failed to install AUR package(s): {' '.join(failed_aur)} (continuing config deployment)",
                     file=sys.stderr,
                 )
+                if warnings is not None:
+                    warnings.append(f"failed AUR package(s): {' '.join(failed_aur)}")
         else:
             print("Note: Install AUR packages manually:", " ".join(aur))
+            if warnings is not None:
+                warnings.append(f"missing AUR helper for: {' '.join(aur)}")
     return True
 
 
@@ -979,7 +983,8 @@ def run_restore(target: str) -> int:
 
 
 def run_deploy(skip_pkg: bool) -> int:
-    if not skip_pkg and not install_packages():
+    pkg_warnings: list[str] = []
+    if not skip_pkg and not install_packages(warnings=pkg_warnings):
         return 1
 
     print("==> Pre-validating repository configurations...")
@@ -1078,7 +1083,13 @@ def run_deploy(skip_pkg: bool) -> int:
                     entry["deployed_sha256"] = _sha256(dst)
         write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
-    print("\n✓ INSTALLATION COMPLETED SUCCESSFULLY!")
+    if pkg_warnings:
+        print(
+            f"\n⚠ INSTALLATION COMPLETED WITH WARNINGS ({'; '.join(pkg_warnings)})",
+            file=sys.stderr,
+        )
+    else:
+        print("\n✓ INSTALLATION COMPLETED SUCCESSFULLY!")
     print(f'Optional system provisioning (review flags before running): sudo bash "{ROOT}/scripts/cachyos-system-setup.sh" --help')
     return 0
 

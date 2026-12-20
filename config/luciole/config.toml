@@ -2,3 +2,5 @@
 color_scheme = "auto"
 corner_radius_scale = 0.0
 background_opacity = 0.78
+show_type_column = false
+sidebar_width = 170

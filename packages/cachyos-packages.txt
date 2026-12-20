@@ -36,6 +36,8 @@ xdg-utils
 wl-clipboard
 git
 libnotify
+power-profiles-daemon
+python-gobject
 
 # Personal Applications & CLI Utilities
 ghostty
