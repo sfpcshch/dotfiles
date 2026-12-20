@@ -93,9 +93,6 @@ focused_color = "secondary"
 occupied_color = "on_surface_variant"
 empty_color = "outline_variant"
 
-[widget.date]
-format = "{:%a %d %b •}"
-
 [widget.launcher]
 custom_image = "/usr/share/icons/hicolor/scalable/apps/org.cachyos.hello.svg"
 scale = 1.3
