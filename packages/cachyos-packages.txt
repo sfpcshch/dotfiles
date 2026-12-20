@@ -4,8 +4,40 @@ xdg-desktop-portal-umbriel
 noctalia
 noctalia-greeter
 greetd
+xorg-xwayland
 
-# Core Desktop Applications
+# Desktop Integration, Portals, Theme & Fonts
+adw-gtk-theme
+papirus-icon-theme
+adwaita-cursors
+cachyos-wallpapers
+macos-sequoia-sound-theme
+qt6ct
+cachyos-recovery
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+gvfs
+gvfs-mtp
+gnome-keyring
+fcitx5
+fcitx5-configtool
+fcitx5-gtk
+fcitx5-qt
+fish
+starship
+adwaita-fonts
+ttf-meslo-nerd
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+python
+paru
+xdg-utils
+wl-clipboard
+git
+libnotify
+
+# Personal Applications & CLI Utilities
 ghostty
 thorium-browser-beta-avx2-bin
 equibop
@@ -20,46 +52,4 @@ bat
 micro
 cachyos-packageinstaller
 cachy-update
-
-# CachyOS Desktop Theme, Portals & Recovery
-adw-gtk-theme
-papirus-icon-theme
-adwaita-cursors
-cachyos-wallpapers
-macos-sequoia-sound-theme
-qt6ct
-cachyos-recovery
-xdg-desktop-portal
-xdg-desktop-portal-gtk
-gvfs
-gvfs-mtp
-gnome-keyring
-
-# Input Method Framework (Fcitx5)
-fcitx5
-fcitx5-configtool
-fcitx5-gtk
-fcitx5-qt
-
-# Shell & Prompt
-fish
-starship
-
-# Fonts
-adwaita-fonts
-ttf-meslo-nerd
-noto-fonts
-noto-fonts-cjk
-noto-fonts-emoji
-
-# Wayland Utilities, Networking & Media
-python
-paru
-xdg-utils
 iwd
-wl-clipboard
-xorg-xwayland
-jq
-curl
-git
-libnotify

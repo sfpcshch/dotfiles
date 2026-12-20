@@ -144,22 +144,60 @@ def cmd_refill() -> None:
         cleanup_cache()
 
 
+def _apply_wallpaper_and_commit(
+    target: Path,
+    lines: list[str],
+    new_pos: int | None,
+    append_history: Path | None,
+    promoted_from_pool: Path | None,
+) -> bool:
+    res = subprocess.run(
+        ["noctalia", "msg", "wallpaper-set", str(target)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if res.returncode == 0:
+        if append_history is not None:
+            updated = list(lines)
+            updated.append(str(append_history))
+            write_atomic(HISTORY_FILE, "\n".join(updated) + "\n")
+            write_atomic(POS_FILE, f"{len(updated)}\n")
+        elif new_pos is not None:
+            write_atomic(POS_FILE, f"{new_pos}\n")
+        return True
+    if promoted_from_pool is not None and target.is_file():
+        target.rename(promoted_from_pool)
+    return False
+
+
+def _choose_local_fallback(lines: list[str]) -> tuple[Path | None, int | None, Path | None]:
+    current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
+    if current_img and Path(current_img).is_file():
+        return None, None, None
+    existing = list_images(CACHE_DIR)
+    if not existing:
+        return None, None, None
+    chosen = random.choice(existing)
+    chosen_str = str(chosen)
+    if chosen_str in lines:
+        return chosen, lines.index(chosen_str) + 1, None
+    return chosen, None, chosen
+
+
 def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> None:
-    target: Path | None = None
     need_refill = False
-    new_pos: int | None = None
-    append_history: Path | None = None
 
     with CYCLE_LOCK.open("a+", encoding="utf-8") as lock_fh:
         fcntl.flock(lock_fh, fcntl.LOCK_EX)
 
         if not HISTORY_FILE.exists() or HISTORY_FILE.stat().st_size == 0:
             imgs = sorted(list_images(CACHE_DIR), key=lambda p: p.stat().st_mtime)
-            lines = [str(p) for p in imgs]
-            write_atomic(HISTORY_FILE, ("\n".join(lines) + "\n") if lines else "")
-            if lines:
+            init_lines = [str(p) for p in imgs]
+            write_atomic(HISTORY_FILE, ("\n".join(init_lines) + "\n") if init_lines else "")
+            if init_lines:
                 current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
-                pos = lines.index(current_img) + 1 if current_img in lines else len(lines)
+                pos = init_lines.index(current_img) + 1 if current_img in init_lines else len(init_lines)
             else:
                 pos = 0
             write_atomic(POS_FILE, f"{pos}\n")
@@ -170,6 +208,11 @@ def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> None:
         pos = int(raw_pos) if raw_pos.isdigit() and int(raw_pos) >= 1 else total
         if total > 0 and pos > total:
             pos = total
+
+        target: Path | None = None
+        new_pos: int | None = None
+        append_history: Path | None = None
+        promoted_from_pool: Path | None = None
 
         if action == "prev":
             for idx in range(pos - 1, 0, -1):
@@ -192,54 +235,38 @@ def cycle_wallpaper(action: str, allow_sync_download: bool = True) -> None:
             if not target:
                 pool_files = sorted(list_images(POOL_DIR))
                 if pool_files:
-                    dest = CACHE_DIR / pool_files[0].name
-                    pool_files[0].rename(dest)
+                    promoted_from_pool = pool_files[0]
+                    dest = CACHE_DIR / promoted_from_pool.name
+                    promoted_from_pool.rename(dest)
                     target = dest
                     append_history = dest
                     need_refill = True
                 elif not allow_sync_download:
-                    existing = list_images(CACHE_DIR)
-                    if existing:
-                        current_img = run_quiet(["noctalia", "msg", "wallpaper-get"], capture=True)
-                        candidates = [p for p in existing if str(p) != current_img] or existing
-                        target = random.choice(candidates)
+                    target, new_pos, append_history = _choose_local_fallback(lines)
                     need_refill = True
                 else:
                     notify("Wallhaven", "Downloading new wallpaper...", icon="preferences-desktop-wallpaper", timeout_ms=2500)
                     fcntl.flock(lock_fh, fcntl.LOCK_UN)
                     dest = download_single_to(CACHE_DIR)
                     fcntl.flock(lock_fh, fcntl.LOCK_EX)
+                    # Reload history/pos in case another command ran during network download.
+                    lines = (
+                        [l for l in HISTORY_FILE.read_text(encoding="utf-8").splitlines() if l]
+                        if HISTORY_FILE.exists()
+                        else []
+                    )
                     if dest and dest.is_file():
                         target = dest
                         append_history = dest
                         need_refill = True
                     else:
-                        existing = list_images(CACHE_DIR)
-                        if existing:
-                            target = random.choice(existing)
+                        target, new_pos, append_history = _choose_local_fallback(lines)
+                        if target is None:
+                            notify("Wallhaven", "Wallhaven unreachable — keeping current wallpaper.")
 
-    if target:
-        res = subprocess.run(
-            ["noctalia", "msg", "wallpaper-set", str(target)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        if res.returncode == 0 and (append_history is not None or new_pos is not None):
-            with CYCLE_LOCK.open("a+", encoding="utf-8") as lock_fh:
-                fcntl.flock(lock_fh, fcntl.LOCK_EX)
-                if append_history is not None:
-                    updated_lines = (
-                        [l for l in HISTORY_FILE.read_text(encoding="utf-8").splitlines() if l]
-                        if HISTORY_FILE.exists()
-                        else []
-                    )
-                    updated_lines.append(str(append_history))
-                    write_atomic(HISTORY_FILE, "\n".join(updated_lines) + "\n")
-                    pos_to_write = len(updated_lines)
-                else:
-                    pos_to_write = new_pos
-                write_atomic(POS_FILE, f"{pos_to_write}\n")
+        if target is not None:
+            _apply_wallpaper_and_commit(target, lines, new_pos, append_history, promoted_from_pool)
+
     if need_refill:
         subprocess.Popen([str(Path(__file__).resolve()), "refill"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 

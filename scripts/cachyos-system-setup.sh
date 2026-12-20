@@ -1,31 +1,37 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# CachyOS System Setup & Hardening (Root-level configuration)
-# - Noctalia Greeter (greetd) + gnome-keyring PAM + passwordless greeter-sync
-# - cachyos-recovery + systemd-oomd
-# - Boot & pacman polish (Limine timeout, Snapper Windows exclusion, CheckSpace)
-# - Hardware-gated fixes (NVIDIA sleep hooks, Realtek RTL8852AE rtw89)
-# - Network & firewall hardening (BBR + FQ + MTU probing, NM+iwd 5 GHz, UFW IGMP)
+# Optional CachyOS System Provisioning (Root-level configuration)
+# Core (default): Noctalia Greeter (greetd) + gnome-keyring PAM + Polkit sync,
+#                 systemd-oomd, pacman CheckSpace
+# Opt-in flags:   --boot-polish, --hardware, --network, --all
+#                 --trim-paccache, --enable-ananicy, --enable-btrfs-scrub
 # ==============================================================================
 
 set -euo pipefail
 
+BOOT_POLISH=false
+HARDWARE_FIXES=false
+NETWORK_SETUP=false
 TRIM_PACCACHE=false
 ENABLE_ANANICY=false
 ENABLE_BTRFS_SCRUB=false
 
 for arg in "$@"; do
     case "$arg" in
+        --boot-polish)        BOOT_POLISH=true ;;
+        --hardware)           HARDWARE_FIXES=true ;;
+        --network)            NETWORK_SETUP=true ;;
+        --all)                BOOT_POLISH=true; HARDWARE_FIXES=true; NETWORK_SETUP=true ;;
         --trim-paccache)      TRIM_PACCACHE=true ;;
         --enable-ananicy)     ENABLE_ANANICY=true ;;
         --enable-btrfs-scrub) ENABLE_BTRFS_SCRUB=true ;;
         --help|-h)
-            echo "Usage: sudo bash $0 [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub]"
+            echo "Usage: sudo bash $0 [--boot-polish] [--hardware] [--network] [--all] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub]"
             exit 0
             ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: sudo bash $0 [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub]" >&2
+            echo "Usage: sudo bash $0 [--boot-polish] [--hardware] [--network] [--all] [--trim-paccache] [--enable-ananicy] [--enable-btrfs-scrub]" >&2
             exit 1
             ;;
     esac
@@ -122,54 +128,59 @@ systemctl enable greetd.service
 echo "==> Enabling systemd-oomd.service..."
 systemctl enable --now systemd-oomd.service
 
-# 3. Boot & pacman polish
-if [ -f /boot/limine.conf ]; then
-    [ ! -f /boot/limine.conf.bak.cachyos-setup ] && cp -a /boot/limine.conf /boot/limine.conf.bak.cachyos-setup
-    if grep -qE '^[[:space:]]*timeout:' /boot/limine.conf; then
-        echo "==> Setting Limine boot timeout to 2s..."
-        sed -i -E 's/^[[:space:]]*timeout:[[:space:]]*[0-9]+/timeout: 2/' /boot/limine.conf
-    fi
-fi
-
-if [ -f /etc/limine-snapper-sync.conf ] && ! grep -q '^EXCLUDE_SNAPSHOT_ENTRIES=' /etc/limine-snapper-sync.conf; then
-    echo "==> Adding Windows* exclusion to /etc/limine-snapper-sync.conf..."
-    printf '\nEXCLUDE_SNAPSHOT_ENTRIES="Windows*, windows*"\n' >> /etc/limine-snapper-sync.conf
-fi
-
+# 3. Pacman CheckSpace (always) & optional boot polish (--boot-polish)
 if [ -f /etc/pacman.conf ] && grep -q '^[[:space:]]*#CheckSpace' /etc/pacman.conf; then
     [ ! -f /etc/pacman.conf.bak.cachyos-setup ] && cp -a /etc/pacman.conf /etc/pacman.conf.bak.cachyos-setup
     echo "==> Enabling CheckSpace in /etc/pacman.conf..."
     sed -i -E 's/^[[:space:]]*#CheckSpace/CheckSpace/' /etc/pacman.conf
 fi
 
-# 4. Hardware-gated fixes
-if systemctl list-unit-files nvidia-suspend.service >/dev/null 2>&1; then
-    echo "==> Enabling NVIDIA suspend/hibernate/resume oneshot hooks..."
-    systemctl enable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service
+if [ "$BOOT_POLISH" = true ]; then
+    if [ -f /boot/limine.conf ]; then
+        [ ! -f /boot/limine.conf.bak.cachyos-setup ] && cp -a /boot/limine.conf /boot/limine.conf.bak.cachyos-setup
+        if grep -qE '^[[:space:]]*timeout:' /boot/limine.conf; then
+            echo "==> Setting Limine boot timeout to 2s..."
+            sed -i -E 's/^[[:space:]]*timeout:[[:space:]]*[0-9]+/timeout: 2/' /boot/limine.conf
+        fi
+    fi
+
+    if [ -f /etc/limine-snapper-sync.conf ] && ! grep -q '^EXCLUDE_SNAPSHOT_ENTRIES=' /etc/limine-snapper-sync.conf; then
+        echo "==> Adding Windows* exclusion to /etc/limine-snapper-sync.conf..."
+        printf '\nEXCLUDE_SNAPSHOT_ENTRIES="Windows*, windows*"\n' >> /etc/limine-snapper-sync.conf
+    fi
 fi
 
-if command -v lspci >/dev/null 2>&1 && lspci -nn | grep -qi '10ec:8852'; then
-    echo "==> Applying Realtek RTL8852AE (rtw89) ASPM/LPS fix in /etc/modprobe.d/rtw89.conf..."
-    cat <<'EOF' > /etc/modprobe.d/rtw89.conf
+# 4. Optional hardware-gated fixes (--hardware)
+if [ "$HARDWARE_FIXES" = true ]; then
+    if systemctl list-unit-files nvidia-suspend.service >/dev/null 2>&1; then
+        echo "==> Enabling NVIDIA suspend/hibernate/resume oneshot hooks..."
+        systemctl enable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service
+    fi
+
+    if command -v lspci >/dev/null 2>&1 && lspci -nn | grep -qi '10ec:8852'; then
+        echo "==> Applying Realtek RTL8852AE (rtw89) ASPM/LPS fix in /etc/modprobe.d/rtw89.conf..."
+        cat <<'EOF' > /etc/modprobe.d/rtw89.conf
 options rtw89_core disable_ps_mode=y
 options rtw89_pci disable_aspm_l1=y disable_aspm_l1ss=y disable_clkreq=y
 EOF
+    fi
 fi
 
-# 5. Network & firewall hardening
-echo "==> Ensuring /etc/sysctl.d/99-bbr.conf (BBR + FQ + tcp_mtu_probing=1)..."
-cat <<'EOF' > /etc/sysctl.d/99-bbr.conf
+# 5. Optional network & firewall provisioning (--network)
+if [ "$NETWORK_SETUP" = true ]; then
+    echo "==> Ensuring /etc/sysctl.d/99-bbr.conf (BBR + FQ + tcp_mtu_probing=1)..."
+    cat <<'EOF' > /etc/sysctl.d/99-bbr.conf
 net.core.default_qdisc=fq
 net.ipv4.tcp_congestion_control=bbr
 net.ipv4.tcp_mtu_probing=1
 EOF
-sysctl --system >/dev/null 2>&1 || true
+    sysctl --system >/dev/null 2>&1 || true
 
-if command -v iwctl >/dev/null 2>&1 || [ -x /usr/lib/iwd/iwd ]; then
-    echo "==> Configuring NetworkManager + iwd Set-and-Forget Wi-Fi..."
-    install -d -m 755 /etc/NetworkManager/conf.d /etc/iwd
-    [ -f /etc/NetworkManager/conf.d/wifi-backend.conf ] && [ ! -f /etc/NetworkManager/conf.d/wifi-backend.conf.bak.cachyos-setup ] && cp -a /etc/NetworkManager/conf.d/wifi-backend.conf /etc/NetworkManager/conf.d/wifi-backend.conf.bak.cachyos-setup
-    cat <<'EOF' > /etc/NetworkManager/conf.d/wifi-backend.conf
+    if command -v iwctl >/dev/null 2>&1 || [ -x /usr/lib/iwd/iwd ]; then
+        echo "==> Configuring NetworkManager + iwd Set-and-Forget Wi-Fi..."
+        install -d -m 755 /etc/NetworkManager/conf.d /etc/iwd
+        [ -f /etc/NetworkManager/conf.d/wifi-backend.conf ] && [ ! -f /etc/NetworkManager/conf.d/wifi-backend.conf.bak.cachyos-setup ] && cp -a /etc/NetworkManager/conf.d/wifi-backend.conf /etc/NetworkManager/conf.d/wifi-backend.conf.bak.cachyos-setup
+        cat <<'EOF' > /etc/NetworkManager/conf.d/wifi-backend.conf
 [main]
 iwd-config-path=auto
 
@@ -179,22 +190,22 @@ wifi.backend=iwd
 [connection]
 wifi.powersave=2
 EOF
-    [ -f /etc/iwd/main.conf ] && [ ! -f /etc/iwd/main.conf.bak.cachyos-setup ] && cp -a /etc/iwd/main.conf /etc/iwd/main.conf.bak.cachyos-setup
-    cat <<'EOF' > /etc/iwd/main.conf
+        [ -f /etc/iwd/main.conf ] && [ ! -f /etc/iwd/main.conf.bak.cachyos-setup ] && cp -a /etc/iwd/main.conf /etc/iwd/main.conf.bak.cachyos-setup
+        cat <<'EOF' > /etc/iwd/main.conf
 [General]
 ControlPortOverNL80211=true
 
 [Rank]
 BandModifier5GHz=2.0
 EOF
-    systemctl disable wpa_supplicant.service 2>/dev/null || true
-    systemctl enable iwd.service
-fi
+        systemctl disable wpa_supplicant.service 2>/dev/null || true
+        systemctl enable iwd.service
+    fi
 
-if [ -f /etc/ufw/before.rules ] && ! grep -qF -- '-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP' /etc/ufw/before.rules; then
-    [ ! -f /etc/ufw/before.rules.bak.cachyos-setup ] && cp -a /etc/ufw/before.rules /etc/ufw/before.rules.bak.cachyos-setup
-    echo "==> Silencing repetitive UFW IGMP 224.0.0.1 log spam in /etc/ufw/before.rules..."
-    python3 - <<'PY'
+    if [ -f /etc/ufw/before.rules ] && ! grep -qF -- '-A ufw-before-input -p igmp -d 224.0.0.1 -j DROP' /etc/ufw/before.rules; then
+        [ ! -f /etc/ufw/before.rules.bak.cachyos-setup ] && cp -a /etc/ufw/before.rules /etc/ufw/before.rules.bak.cachyos-setup
+        echo "==> Silencing repetitive UFW IGMP 224.0.0.1 log spam in /etc/ufw/before.rules..."
+        python3 - <<'PY'
 from pathlib import Path
 
 p = Path('/etc/ufw/before.rules')
@@ -207,8 +218,9 @@ if filter_idx != -1:
         text = text[:commit_idx] + '\n' + rule + text[commit_idx + len('\nCOMMIT'):]
         p.write_text(text)
 PY
-    if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw.service; then
-        ufw reload >/dev/null || true
+        if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw.service; then
+            ufw reload >/dev/null || true
+        fi
     fi
 fi
 

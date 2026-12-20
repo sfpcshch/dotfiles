@@ -29,16 +29,23 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --save
   ```
 
-* **Restore configs from a backup snapshot in `~/.local/state/dotfiles/backups` (defaults to `latest`; pass `list` to see snapshots or a snapshot timestamp):**
+* **Restore managed files from a backup snapshot in `~/.local/state/dotfiles/backups` (manifest v1 snapshots roll back created/modified/symlinked files and auto-save a `pre-restore_` safety snapshot first; does not undo system packages or `/etc` provisioning):**
   ```fish
   ./install.sh --restore
   ./install.sh --restore list
   ```
 
-* **Apply root-level CachyOS system hardening (Noctalia Greeter, NVIDIA sleep hooks, `systemd-oomd`, `cachyos-recovery`, TCP BBR + `tcp_mtu_probing`, `iwd` 5 GHz Wi-Fi, Realtek `rtw89` stability fix, UFW IGMP log filter):**
+* **Optional CachyOS system provisioning (run separately only if wanted; review opt-in flags with `--help`):**
   ```fish
-  sudo bash scripts/cachyos-system-setup.sh
+  sudo bash scripts/cachyos-system-setup.sh --help
+  sudo bash scripts/cachyos-system-setup.sh --all
   ```
+
+### Post-Install Notes
+1. **Monitor scale (optional):** Put machine-specific outputs in untracked `~/.config/umbriel/local.toml` (e.g. `[output.eDP-1]` with `scale = 1.25`).
+2. **Hardware env overrides (optional):** Put GPU/hardware env vars in untracked `~/.config/environment.d/20-local.conf` (e.g. `GSK_RENDERER=gl` on hybrid NVIDIA laptops).
+3. **Vietnamese input (engine-agnostic):** This repo configures Fcitx5 as a framework only — install and select your preferred Vietnamese input engine separately.
+4. **Personal PWAs:** Browser PWAs (such as Zalo) are machine-local and must be reinstalled separately.
 
 ---
 
@@ -55,7 +62,7 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | `Win` / `Win + Space` | Toggle Noctalia App Launcher |
 | `Win + Tab` / `Alt + Tab` / `Alt + Shift + Tab` | Workspace Overview (`1..9` quick jump) / Noctalia Window Switcher (forward/reverse) |
 | `Win + Left/Right` | Snap window to left / right half |
-| `Win + Up` / `Win + Down` | Maximize window / minimize window |
+| `Win + Up` / `Win + Down` | Toggle maximize window / minimize window |
 | `Win + Shift + Arrows` | Move window to edge (`left/right/up/down`) |
 | `Win + Alt + Arrows` / `Win + Alt + BackSpace` | Focus window in direction (`left/right/up/down`) / clear snap region |
 | `Win + Ctrl + Shift + Left/Right` | Move active window to adjacent monitor |
@@ -159,5 +166,6 @@ python3 -B -m unittest discover -s tests -v
 * **Boot wallpaper & Monet palette:** `wallpaper.sh boot` automatically advances to the next wallpaper on login/boot using the local pool/cache (without blocking boot if offline) and refreshes the Noctalia Monet palette.
 * **AC vs Battery power & idle policy:** `power-idle.sh` generates `~/.config/noctalia/zz-power-idle.toml` via Noctalia's `started` (`--startup`) and battery hooks — on **AC** it locks and turns off the screen after 15 minutes (`900s`/`905s`) and suspends at 90 minutes (`5400s`; use `Win + C` Caffeine for longer unattended runs); on **Battery** it locks at 5 minutes (`300s`), turns off the screen at `305s`, and suspends at 15 minutes (`900s`). It also switches UPower power profile (`AC → balanced`, `Battery → power-saver`) on boot (`--startup`) and charger plug/unplug without overriding manual `Win + Shift + P` selections while staying on the same power source.
 * **Bluetooth state persistence:** Turning Bluetooth off in Noctalia triggers `rfkill block bluetooth`, letting `systemd-rfkill` remember the disabled state across reboots; enabling it in Noctalia unblocks automatically without `sudo`.
-* **Per-machine local overrides (untracked):** Monitor scale lives in `~/.config/umbriel/local.toml` (for example, `[output.eDP-1]` with `scale = 1.25`), and hardware-specific session env vars (for example, `GSK_RENDERER=gl` on hybrid NVIDIA laptops) live in `~/.config/environment.d/20-local.conf`.
+* **Per-machine local overrides (untracked):** `~/.config/umbriel/local.toml` and `~/.config/environment.d/20-local.conf` (see Post-Install Notes above).
+* **Shell defaults:** `config/fish/config.fish` sources `/usr/share/cachyos-fish-config/cachyos-config.fish` when present, so distro shell updates still apply cleanly.
 * **Technical gotchas (aesthetic/UX settings remain open to experiment):** Keep `equibop` out of Umbriel's `title_bar = "off"` rule (it relies on SSD controls); at `scale = 1.25`, keep bar `thickness` a multiple of `4px` to avoid 1px subpixel seams; `wlr-randr` is intentionally unused.

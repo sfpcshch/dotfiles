@@ -163,16 +163,16 @@ natural_scroll = false
 "Mod+Ctrl+WheelUp" = "workspace-previous"
 "Mod+Ctrl+WheelDown" = "workspace-next"
 "Mod+0" = { action = "workspace-focus-last", repeat = false }
-"Mod+1" = "workspace-switch 1"
-"Mod+2" = "workspace-switch 2"
-"Mod+3" = "workspace-switch 3"
-"Mod+4" = "workspace-switch 4"
-"Mod+5" = "workspace-switch 5"
-"Mod+Shift+1" = "window-move-to-workspace 1"
-"Mod+Shift+2" = "window-move-to-workspace 2"
-"Mod+Shift+3" = "window-move-to-workspace 3"
-"Mod+Shift+4" = "window-move-to-workspace 4"
-"Mod+Shift+5" = "window-move-to-workspace 5"
+"Mod+1" = { action = "workspace-switch 1", repeat = false }
+"Mod+2" = { action = "workspace-switch 2", repeat = false }
+"Mod+3" = { action = "workspace-switch 3", repeat = false }
+"Mod+4" = { action = "workspace-switch 4", repeat = false }
+"Mod+5" = { action = "workspace-switch 5", repeat = false }
+"Mod+Shift+1" = { action = "window-move-to-workspace 1", repeat = false }
+"Mod+Shift+2" = { action = "window-move-to-workspace 2", repeat = false }
+"Mod+Shift+3" = { action = "window-move-to-workspace 3", repeat = false }
+"Mod+Shift+4" = { action = "window-move-to-workspace 4", repeat = false }
+"Mod+Shift+5" = { action = "window-move-to-workspace 5", repeat = false }
 
 # Noctalia Session, Panels & Utilities
 "Mod+L" = { action = "spawn noctalia msg session lock", repeat = false }
@@ -229,21 +229,12 @@ shadow = false
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.Noctalia$"
 default_floating = true
-default_floating_size_px = { width = 1020, height = 800 }
 blur = true
 blur_optimized = false
 
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
 default_floating = true
-default_floating_size_px = { width = 800, height = 600 }
-
-[[window_rule]]
-match.title = "^(Picture-in-Picture|Picture in picture)$"
-default_floating = true
-default_maximize = false
-default_pinned = true
-default_position = { x = 20, y = 20, anchor = "bottom_right" }
 
 [[window_rule]]
 match.title = "^notificationtoasts_.+_desktop"

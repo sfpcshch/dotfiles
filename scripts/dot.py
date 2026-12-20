@@ -3,9 +3,11 @@
 
 import argparse
 import difflib
+import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -16,7 +18,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path.home()
-STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+
+
+def _config_dir() -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+
+
+def _state_dir() -> Path:
+    return Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+
+
+def _target_path(home_rel: str) -> Path:
+    if home_rel.startswith(".config/"):
+        return _config_dir() / home_rel.removeprefix(".config/")
+    return HOME / home_rel
+
+
+STATE_DIR = _state_dir()
 BACKUP_ROOT = STATE_DIR / "dotfiles" / "backups"
 
 PLAIN_FILES = [
@@ -118,6 +136,10 @@ def _strip_jsonc(text: str) -> str:
     )
 
 
+def _normalize_jsonc(text: str) -> str:
+    return json.dumps(json.loads(_strip_jsonc(text)), indent=2, ensure_ascii=False) + "\n"
+
+
 def transform_fastfetch_save(live_text: str, repo_text: str | None) -> str:
     if not repo_text:
         return live_text
@@ -169,6 +191,22 @@ def copy_atomic(src: Path, dst: Path) -> None:
         os.replace(tmp_name, dst)
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _symlink_atomic(link_target: str, dst: Path) -> None:
+    """Create or replace a symlink atomically."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = dst.parent / f".{dst.name}.{os.getpid()}.{secrets.token_hex(6)}"
+    try:
+        os.symlink(link_target, tmp_path)
+        os.replace(tmp_path, dst)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
         raise
 
 
@@ -342,7 +380,7 @@ def _split_repo_and_aur(missing: list[str]) -> tuple[list[str], list[str]]:
     return repo, aur
 
 
-def install_packages() -> None:
+def install_packages() -> bool:
     os_rel = {}
     if Path("/etc/os-release").is_file():
         for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
@@ -354,18 +392,22 @@ def install_packages() -> None:
     print(f"==> Detected OS: {os_rel.get('PRETTY_NAME', dist_id)}")
     if dist_id not in ("cachyos", "arch") and "arch" not in dist_like:
         print(f"==> Non-Arch system ({dist_id}); see packages/cachyos-packages.txt.")
-        return
+        return True
 
     pkgs = [
         l.strip()
         for l in (ROOT / "packages" / "cachyos-packages.txt").read_text(encoding="utf-8").splitlines()
         if l.strip() and not l.strip().startswith("#")
     ]
-    res = subprocess.run(["pacman", "-T", *pkgs], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    res = subprocess.run(["pacman", "-T", *pkgs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     missing = [p for p in res.stdout.splitlines() if p.strip()]
-    if not missing:
+    if res.returncode == 0 and not missing:
         print("✓ All required software packages are installed!")
-        return
+        return True
+    if res.returncode != 0 and not missing:
+        err = res.stderr.strip() or f"exit {res.returncode}"
+        print(f"ERROR: pacman -T failed ({err})", file=sys.stderr)
+        return False
 
     repo, aur = _split_repo_and_aur(missing)
     if repo:
@@ -386,12 +428,13 @@ def install_packages() -> None:
                 )
         else:
             print("Note: Install AUR packages manually:", " ".join(aur))
+    return True
 
 
 def run_save() -> int:
     print("==> Saving active configurations into dotfiles repository...")
     for repo_rel, home_rel in ALL_PAIRS:
-        live = HOME / home_rel
+        live = _target_path(home_rel)
         repo = ROOT / repo_rel
         if not live.is_file():
             continue
@@ -407,7 +450,7 @@ def run_save() -> int:
 
     shadows = check_noctalia_shadows()
     if shadows:
-        print("WARNING: Noctalia GUI overrides in ~/.local/state/noctalia/settings.toml shadow repo values:")
+        print("WARNING: Noctalia GUI overrides in settings.toml shadow or will be cleaned by deploy:")
         for path, repo_val, state_val in shadows:
             print(f"  - {path}: repo={repo_val!r} vs settings.toml={state_val!r}")
         print("Update config/noctalia/config.toml if intended, or run ./install.sh --no-pkg to clear shadow overrides.")
@@ -420,7 +463,7 @@ def run_save() -> int:
 def run_diff() -> int:
     diffs = 0
     for repo_rel, home_rel in ALL_PAIRS:
-        live = HOME / home_rel
+        live = _target_path(home_rel)
         repo = ROOT / repo_rel
         repo_text = repo.read_text(encoding="utf-8") if repo.is_file() else ""
         if not live.is_file():
@@ -430,11 +473,16 @@ def run_diff() -> int:
         live_text = live.read_text(encoding="utf-8")
         if transform := SAVE_TRANSFORMS.get(repo_rel):
             live_text = transform(live_text, repo_text if repo.is_file() else None)
-        if live_text != repo_text:
+        compare_repo = (
+            _normalize_jsonc(repo_text)
+            if repo_rel == "config/fastfetch/config.jsonc" and repo.is_file()
+            else repo_text
+        )
+        if live_text != compare_repo:
             diffs += 1
             sys.stdout.writelines(
                 difflib.unified_diff(
-                    repo_text.splitlines(keepends=True),
+                    compare_repo.splitlines(keepends=True),
                     live_text.splitlines(keepends=True),
                     fromfile=f"dotfiles/{repo_rel}",
                     tofile=f"~/{home_rel} (normalized)",
@@ -442,7 +490,7 @@ def run_diff() -> int:
             )
     for path, repo_val, state_val in check_noctalia_shadows():
         diffs += 1
-        print(f"SHADOW OVERRIDE (~/.local/state/noctalia/settings.toml): {path} repo={repo_val!r} live={state_val!r}")
+        print(f"SHADOW OVERRIDE ({_noctalia_state_path()}): {path} repo={repo_val!r} live={state_val!r}")
     if diffs == 0:
         print("✓ Zero drift between dotfiles and active system.")
         return 0
@@ -454,8 +502,7 @@ _BARE_TOML_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def _noctalia_state_path() -> Path:
-    state_dir = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
-    return state_dir / "noctalia" / "settings.toml"
+    return _state_dir() / "noctalia" / "settings.toml"
 
 
 def _format_toml_key(key: str) -> str:
@@ -569,8 +616,7 @@ def find_noctalia_shadow_diffs(repo_cfg: dict[str, object], state_cfg: dict[str,
 def _managed_noctalia_cfg() -> dict[str, object]:
     repo_path = ROOT / "config/noctalia/config.toml"
     cfg = tomllib.loads(repo_path.read_text(encoding="utf-8")) if repo_path.is_file() else {}
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
-    idle_override = config_home / "noctalia" / "zz-power-idle.toml"
+    idle_override = _config_dir() / "noctalia" / "zz-power-idle.toml"
     if idle_override.is_file():
         idle_data = tomllib.loads(idle_override.read_text(encoding="utf-8"))
         if isinstance(idle_data.get("idle"), dict):
@@ -584,7 +630,13 @@ def check_noctalia_shadows() -> list[tuple[str, object, object]]:
         return []
     repo_cfg = _managed_noctalia_cfg()
     state_cfg = tomllib.loads(state_path.read_text(encoding="utf-8"))
-    return find_noctalia_shadow_diffs(repo_cfg, state_cfg)
+    diffs = find_noctalia_shadow_diffs(repo_cfg, state_cfg)
+    if "idle" in state_cfg and not any(k == "idle" or k.startswith("idle.") for k, _, _ in diffs):
+        diffs.append(("idle", "<managed by power-idle.sh>", state_cfg["idle"]))
+    if isinstance(repo_cfg.get("theme"), dict) and repo_cfg["theme"].get("source") == "wallpaper":
+        if isinstance(state_cfg.get("theme"), dict) and "community_palette" in state_cfg["theme"]:
+            diffs.append(("theme.community_palette", None, state_cfg["theme"]["community_palette"]))
+    return diffs
 
 
 def _prune_empty_dicts(d: dict[str, object]) -> None:
@@ -633,11 +685,6 @@ def clean_noctalia_state() -> None:
             del state_cfg["theme"]["community_palette"]
             changed = True
 
-    if "lockscreen_widgets" not in repo_cfg and isinstance(state_cfg.get("lockscreen_widgets"), dict):
-        if state_cfg["lockscreen_widgets"].get("enabled") is False:
-            del state_cfg["lockscreen_widgets"]
-            changed = True
-
     if not changed:
         return
 
@@ -683,6 +730,102 @@ def _validate_and_reload() -> bool:
     return not had_error
 
 
+def _snapshot_entry(src: Path, backup_dir: Path, backup_rel: str) -> dict[str, object]:
+    if src.is_symlink():
+        return {"state": "symlink", "link_target": os.readlink(src)}
+    if src.is_file():
+        dst = backup_dir / backup_rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        return {"state": "file", "backup_rel": backup_rel}
+    return {"state": "absent"}
+
+
+def _create_snapshot(prefix: str = "") -> tuple[Path, dict[str, object]]:
+    BACKUP_ROOT.mkdir(parents=True, exist_ok=True)
+    snap_name = f"{prefix}{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
+    backup_dir = BACKUP_ROOT / snap_name
+    backup_dir.mkdir(parents=False, exist_ok=False)
+
+    entries: dict[str, object] = {}
+    for _, home_rel in ALL_PAIRS:
+        entries[home_rel] = _snapshot_entry(_target_path(home_rel), backup_dir, f"files/{home_rel}")
+
+    noctalia_state = _snapshot_entry(_noctalia_state_path(), backup_dir, "state/noctalia/settings.toml")
+    manifest: dict[str, object] = {
+        "version": 1,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "complete": True,
+        "entries": entries,
+        "noctalia_state": noctalia_state,
+    }
+    write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    return backup_dir, manifest
+
+
+def _is_valid_snapshot(snap: Path) -> tuple[bool, str]:
+    manifest_path = snap / "manifest.json"
+    if manifest_path.is_file():
+        try:
+            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except Exception:
+            return False, "incomplete/invalid"
+        valid = (
+            isinstance(data, dict)
+            and data.get("version") == 1
+            and data.get("complete") is True
+            and isinstance(data.get("entries"), dict)
+        )
+        return (True, "manifest v1") if valid else (False, "incomplete/invalid")
+    has_file = any(p.is_file() for p in snap.rglob("*"))
+    return (True, "legacy") if has_file else (False, "incomplete/invalid")
+
+
+def _prune_snapshots(keep: int = 4, protect: set[Path] | None = None) -> None:
+    if not BACKUP_ROOT.is_dir():
+        return
+    protected = {p.resolve() for p in (protect or set())}
+    snapshots = sorted([p for p in BACKUP_ROOT.iterdir() if p.is_dir()], reverse=True)
+    for stale in snapshots[keep:]:
+        if stale.resolve() in protected:
+            continue
+        shutil.rmtree(stale, ignore_errors=True)
+
+
+def _restore_entry(backup_dir: Path, entry: dict[str, object], dst: Path) -> bool:
+    state = entry.get("state")
+    if state == "file":
+        backup_rel = entry.get("backup_rel")
+        if not isinstance(backup_rel, str):
+            return False
+        src = backup_dir / backup_rel
+        if not src.is_file():
+            print(f"WARNING: Missing backup file for {dst}: {src}", file=sys.stderr)
+            return False
+        copy_atomic(src, dst)
+        return True
+    if state == "symlink":
+        link_target = entry.get("link_target")
+        if not isinstance(link_target, str):
+            return False
+        _symlink_atomic(link_target, dst)
+        return True
+    if state == "absent":
+        if dst.exists() or dst.is_symlink():
+            deployed_sha = entry.get("deployed_sha256")
+            if (
+                isinstance(deployed_sha, str)
+                and dst.is_file()
+                and not dst.is_symlink()
+                and _sha256(dst) == deployed_sha
+            ):
+                dst.unlink()
+                return True
+            print(f"NOTE: Preserving modified/untracked file: {dst}")
+        return False
+    return False
+
+
 def run_restore(target: str) -> int:
     snapshots = (
         sorted([p for p in BACKUP_ROOT.iterdir() if p.is_dir()], reverse=True)
@@ -695,7 +838,8 @@ def run_restore(target: str) -> int:
             return 0
         print(f"Available backups in {BACKUP_ROOT}:")
         for snap in snapshots:
-            print(f"  - {snap.name}")
+            _, kind = _is_valid_snapshot(snap)
+            print(f"  - {snap.name} ({kind})")
         return 0
 
     if not snapshots:
@@ -703,30 +847,63 @@ def run_restore(target: str) -> int:
         return 1
 
     if target == "latest":
-        backup_dir = snapshots[0]
+        chosen: tuple[Path, str] | None = None
+        for snap in snapshots:
+            valid, kind = _is_valid_snapshot(snap)
+            if valid:
+                chosen = (snap, kind)
+                break
+        if chosen is None:
+            print(f"ERROR: No valid backup snapshots found in {BACKUP_ROOT}", file=sys.stderr)
+            return 1
+        backup_dir, kind = chosen
     else:
         backup_dir = BACKUP_ROOT / target
         if not backup_dir.is_dir():
             print(f"ERROR: Backup snapshot not found: {backup_dir}", file=sys.stderr)
             return 1
+        valid, kind = _is_valid_snapshot(backup_dir)
+        if not valid:
+            print(f"ERROR: Backup snapshot is incomplete or invalid: {backup_dir}", file=sys.stderr)
+            return 1
 
-    print(f"==> Restoring configs from: {backup_dir}")
+    pre_dir, _ = _create_snapshot(prefix="pre-restore_")
+    print(f"==> Saved pre-restore safety snapshot to: {pre_dir}")
+    print(f"==> Restoring configs from: {backup_dir} ({kind})")
+
     restored = 0
-    for src in sorted(backup_dir.rglob("*")):
-        if not src.is_file():
-            continue
-        rel = src.relative_to(backup_dir)
-        copy_atomic(src, HOME / rel)
-        restored += 1
+    if kind == "manifest v1":
+        manifest = json.loads((backup_dir / "manifest.json").read_text(encoding="utf-8"))
+        entries = manifest.get("entries", {})
+        if isinstance(entries, dict):
+            for home_rel, entry in sorted(entries.items()):
+                if isinstance(entry, dict) and _restore_entry(backup_dir, entry, _target_path(home_rel)):
+                    restored += 1
+        noctalia_state = manifest.get("noctalia_state")
+        if isinstance(noctalia_state, dict):
+            if _restore_entry(backup_dir, noctalia_state, _noctalia_state_path()):
+                restored += 1
+    else:
+        for src in sorted(backup_dir.rglob("*")):
+            if not src.is_file():
+                continue
+            rel_str = src.relative_to(backup_dir).as_posix()
+            dst = _noctalia_state_path() if rel_str == ".local/state/noctalia/settings.toml" else _target_path(rel_str)
+            copy_atomic(src, dst)
+            restored += 1
 
     for script in ("power-idle.sh", "wallpaper.sh", "xdg-terminal-exec"):
         p = HOME / ".local/bin" / script
-        if p.exists():
+        if p.exists() and not p.is_symlink():
             p.chmod(p.stat().st_mode | 0o111)
 
-    print(f"==> Restored {restored} file(s). Validating and reloading live desktop...")
+    power_idle_bin = HOME / ".local/bin/power-idle.sh"
+    if power_idle_bin.is_file():
+        subprocess.run([str(power_idle_bin), "--no-reload"], check=False)
+
+    print(f"==> Restored/reverted {restored} file(s). Validating and reloading live desktop...")
     if not _validate_and_reload():
-        print("\n✗ RESTORE COMPLETED WITH ERRORS.", file=sys.stderr)
+        print(f"\n✗ RESTORE COMPLETED WITH ERRORS. Pre-restore snapshot: {pre_dir}", file=sys.stderr)
         return 1
 
     print("\n✓ RESTORE COMPLETED SUCCESSFULLY!")
@@ -734,8 +911,8 @@ def run_restore(target: str) -> int:
 
 
 def run_deploy(skip_pkg: bool) -> int:
-    if not skip_pkg:
-        install_packages()
+    if not skip_pkg and not install_packages():
+        return 1
 
     print("==> Pre-validating repository configurations...")
     if shutil.which("umbriel"):
@@ -751,49 +928,41 @@ def run_deploy(skip_pkg: bool) -> int:
         ):
             return 1
 
-    BACKUP_ROOT.mkdir(parents=True, exist_ok=True)
-    snapshots = sorted([p for p in BACKUP_ROOT.iterdir() if p.is_dir()], reverse=True)
-    for stale in snapshots[3:]:
-        shutil.rmtree(stale, ignore_errors=True)
-    backup_dir = BACKUP_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S")
-    backup_dir.mkdir(parents=True, exist_ok=True)
+    backup_dir, manifest = _create_snapshot()
     print(f"==> Backing up existing configs to: {backup_dir}")
-
-    for _, home_rel in ALL_PAIRS:
-        src = HOME / home_rel
-        if src.exists():
-            dst = backup_dir / home_rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-
-    state_src = _noctalia_state_path()
-    if state_src.is_file():
-        state_dst = backup_dir / ".local/state/noctalia/settings.toml"
-        state_dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(state_src, state_dst)
 
     print("==> Deploying configuration files...")
     for repo_rel, home_rel in PLAIN_FILES + FCITX_STRIPPED + [
         ("config/fastfetch/config.jsonc", ".config/fastfetch/config.jsonc"),
         ("config/starship.toml", ".config/starship.toml"),
     ]:
-        src, dst = ROOT / repo_rel, HOME / home_rel
+        src, dst = ROOT / repo_rel, _target_path(home_rel)
         if src.is_file():
             copy_atomic(src, dst)
 
-    qt_src, qt_dst = ROOT / "config/qt6ct/qt6ct.conf", HOME / ".config/qt6ct/qt6ct.conf"
+    qt_src, qt_dst = ROOT / "config/qt6ct/qt6ct.conf", _target_path(".config/qt6ct/qt6ct.conf")
     if qt_src.is_file():
         write_atomic(qt_dst, qt_src.read_text(encoding="utf-8").replace("__HOME__", str(HOME)))
 
-    mime_src, mime_dst = ROOT / "config/mimeapps.list", HOME / ".config/mimeapps.list"
+    mime_src, mime_dst = ROOT / "config/mimeapps.list", _target_path(".config/mimeapps.list")
     if mime_src.is_file():
         live_mime = mime_dst.read_text(encoding="utf-8") if mime_dst.is_file() else None
         write_atomic(mime_dst, merge_mimeapps_deploy(mime_src.read_text(encoding="utf-8"), live_mime))
 
     for script in ("power-idle.sh", "wallpaper.sh", "xdg-terminal-exec"):
         p = HOME / ".local/bin" / script
-        if p.exists():
+        if p.exists() and not p.is_symlink():
             p.chmod(p.stat().st_mode | 0o111)
+
+    entries = manifest.get("entries")
+    if isinstance(entries, dict):
+        for home_rel, entry in entries.items():
+            if isinstance(entry, dict) and entry.get("state") == "absent":
+                dst = _target_path(home_rel)
+                if dst.is_file() and not dst.is_symlink():
+                    entry["deployed_sha256"] = _sha256(dst)
+    write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    _prune_snapshots(keep=4, protect={backup_dir})
 
     clean_noctalia_state()
 
@@ -826,25 +995,28 @@ def run_deploy(skip_pkg: bool) -> int:
         return 1
 
     print("\n✓ INSTALLATION COMPLETED SUCCESSFULLY!")
-    print(f"Next step (requires sudo): sudo bash \"{ROOT}/scripts/cachyos-system-setup.sh\"")
+    print(f'Optional system provisioning (review flags before running): sudo bash "{ROOT}/scripts/cachyos-system-setup.sh" --help')
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Umbriel + Noctalia CachyOS dotfiles manager")
     parser.add_argument("--no-pkg", "--no-packages", action="store_true", help="Skip package verification/installation")
-    parser.add_argument("-s", "--save", action="store_true", help="Save active $HOME configs back into dotfiles")
-    parser.add_argument("-d", "--diff", action="store_true", help="Show normalized diff between $HOME and dotfiles")
-    parser.add_argument(
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("-s", "--save", action="store_true", help="Save active $HOME configs back into dotfiles")
+    group.add_argument("-d", "--diff", action="store_true", help="Show normalized diff between $HOME and dotfiles")
+    group.add_argument(
         "--restore",
         nargs="?",
         const="latest",
         default=None,
         metavar="SNAPSHOT",
-        help="Restore configs from a backup snapshot (default: latest; use 'list' to list)",
+        help="Restore managed files from a backup snapshot (default: latest; use 'list' to list)",
     )
     args = parser.parse_args()
 
+    if args.no_pkg and (args.save or args.diff or args.restore is not None):
+        parser.error("--no-pkg only applies to deploy mode")
     if args.restore is not None:
         return run_restore(args.restore)
     if args.save:

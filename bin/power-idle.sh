@@ -115,7 +115,15 @@ def write_atomic(path: Path, text: str) -> None:
         raise
 
 
-def apply_power_profile(mode: str) -> None:
+def _retry_marker_path() -> Path:
+    override = os.environ.get("POWER_IDLE_RETRY_MARKER")
+    if override:
+        return Path(override)
+    runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
+    return runtime_dir / "power-idle-retry"
+
+
+def apply_power_profile(mode: str) -> bool:
     profile = "balanced" if mode == "ac" else "power-saver"
     if shutil.which("noctalia") and subprocess.run(
         ["noctalia", "msg", "status"],
@@ -130,7 +138,7 @@ def apply_power_profile(mode: str) -> None:
             check=False,
         )
         if res.returncode == 0:
-            return
+            return True
     if shutil.which("powerprofilesctl"):
         res = subprocess.run(
             ["powerprofilesctl", "set", profile],
@@ -139,14 +147,17 @@ def apply_power_profile(mode: str) -> None:
             check=False,
         )
         if res.returncode == 0:
-            return
+            return True
     print(f"WARNING: Failed to set power profile '{profile}'", file=sys.stderr)
+    return False
 
 
 def main() -> int:
     no_reload = "--no-reload" in sys.argv[1:]
     startup = "--startup" in sys.argv[1:]
     target = Path(os.environ.get("POWER_IDLE_TARGET_PATH") or DEFAULT_TARGET)
+    retry_marker = _retry_marker_path()
+    needs_retry = retry_marker.is_file()
     mode = detect_power_mode()
     desired = AC_PROFILE if mode == "ac" else BATTERY_PROFILE
 
@@ -156,15 +167,25 @@ def main() -> int:
         write_atomic(target, desired)
 
     if not no_reload:
-        if changed and shutil.which("noctalia"):
-            subprocess.run(
+        had_error = False
+        if (changed or needs_retry) and shutil.which("noctalia"):
+            reload_res = subprocess.run(
                 ["noctalia", "msg", "config-reload"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 check=False,
             )
-        if changed or startup:
-            apply_power_profile(mode)
+            if reload_res.returncode != 0:
+                print("WARNING: Failed to reload Noctalia idle config", file=sys.stderr)
+                had_error = True
+        if changed or startup or needs_retry:
+            if not apply_power_profile(mode):
+                had_error = True
+        if had_error:
+            retry_marker.parent.mkdir(parents=True, exist_ok=True)
+            retry_marker.write_text(f"{mode}\n", encoding="utf-8")
+            return 1
+        retry_marker.unlink(missing_ok=True)
     return 0
 
 
