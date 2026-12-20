@@ -64,6 +64,7 @@ open_near_click_session = true
 mode = "dark"
 source = "wallpaper"
 wallpaper_scheme = "m3-tonal-spot"
+terminal_colors = "standard"
 
     [theme.templates]
     builtin_ids = [ "umbriel", "ghostty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
@@ -153,7 +154,8 @@ tooltip = "Show Desktop"
 left = "exec umbriel msg workspace-toggle-show-desktop"
 
 [widget.battery]
-show_label = false
+show_label = true
+hide_when_full = true
 
 [widget.volume]
 show_label = false
@@ -163,7 +165,7 @@ length = 16
 type = "spacer"
 
 [notification]
-background_opacity = 0.50
+background_opacity = 0.60
 history_retention_hours = 72
 max_visible = 5
 
