@@ -1085,6 +1085,35 @@ class TestDotfiles(unittest.TestCase):
             self.assertIn("INSTALLATION COMPLETED WITH WARNINGS", stderr_buf.getvalue())
             self.assertNotIn("INSTALLATION COMPLETED SUCCESSFULLY", stdout_buf.getvalue())
 
+    def test_deploy_warns_on_malformed_noctalia_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            fake_home = td_path / "home"
+            fake_cfg = td_path / "cfg"
+            fake_state = td_path / "state"
+            settings = fake_state / "noctalia" / "settings.toml"
+            settings.parent.mkdir(parents=True)
+            settings.write_text("bad = [toml\n", encoding="utf-8")
+
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state), "DBUS_SESSION_BUS_ADDRESS": ""}),
+                mock.patch.object(dot, "HOME", fake_home),
+                mock.patch.object(dot, "BACKUP_ROOT", fake_state / "dotfiles" / "backups"),
+                mock.patch.object(dot.shutil, "which", return_value=None),
+                mock.patch.object(dot, "_validate_and_reload", return_value=True),
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+            ):
+                rc = dot.run_deploy(skip_pkg=True)
+
+            self.assertEqual(rc, 0)
+            self.assertIn("noctalia settings.toml parse error", stderr_buf.getvalue())
+            self.assertIn("INSTALLATION COMPLETED WITH WARNINGS", stderr_buf.getvalue())
+            self.assertNotIn("INSTALLATION COMPLETED SUCCESSFULLY", stdout_buf.getvalue())
+            self.assertEqual(settings.read_text(encoding="utf-8"), "bad = [toml\n")
+
 
 if __name__ == "__main__":
     unittest.main()

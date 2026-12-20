@@ -738,7 +738,7 @@ def _delete_leaf_path(d: dict[str, object], path: tuple[str, ...]) -> bool:
     return False
 
 
-def _compute_cleaned_noctalia_state() -> tuple[Path, str] | None:
+def _compute_cleaned_noctalia_state(warnings: list[str] | None = None) -> tuple[Path, str] | None:
     repo_path = ROOT / "config/noctalia/config.toml"
     settings_path = _noctalia_state_path()
     if not repo_path.is_file() or not settings_path.is_file():
@@ -750,6 +750,8 @@ def _compute_cleaned_noctalia_state() -> tuple[Path, str] | None:
         state_cfg = tomllib.loads(original_text)
     except tomllib.TOMLDecodeError as exc:
         print(f"WARNING: Unable to parse {settings_path} ({exc}); skipping state cleanup.", file=sys.stderr)
+        if warnings is not None:
+            warnings.append("noctalia settings.toml parse error")
         return None
 
     changed = False
@@ -1104,7 +1106,8 @@ def run_deploy(skip_pkg: bool) -> int:
             return 1
 
     actions = _deploy_file_actions()
-    state_needs_clean = _compute_cleaned_noctalia_state() is not None
+    cleaned_state = _compute_cleaned_noctalia_state(warnings=warnings)
+    state_needs_clean = cleaned_state is not None
     has_file_changes = any(a != "unchanged" for a in actions.values())
     fontconfig_changed = actions.get(".config/fontconfig/conf.d/10-ui-fonts.conf") in ("create", "update")
 
@@ -1146,7 +1149,8 @@ def run_deploy(skip_pkg: bool) -> int:
         write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
         _prune_snapshots(keep=4, protect={backup_dir})
 
-    clean_noctalia_state() if state_needs_clean else None
+    if cleaned_state is not None:
+        write_atomic(*cleaned_state)
 
     power_idle_bin = HOME / ".local/bin/power-idle"
     if power_idle_bin.is_file():

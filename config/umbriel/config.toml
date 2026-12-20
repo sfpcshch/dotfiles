@@ -30,6 +30,10 @@ mode = "stacking"
 gap = 0
 client_maximize = "edges"
 
+[layout.stacking.drop_zone_actions]
+top = "maximize"
+bottom = "none"
+
 # ==============================================================================
 # Appearance — Sharp 0px Corners, Native Titlebar & Blur
 # ==============================================================================
@@ -62,7 +66,7 @@ hide_when_typing = true
 # Window Switcher (Alt+Tab via Noctalia native hold-switcher) & Overview (Win+Tab)
 "Alt+Tab" = "spawn noctalia msg window-switcher hold"
 "Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse"
-"Mod+Tab" = { action = "overview-toggle", repeat = false }
+"Mod+Tab" = { action = "overview-toggle spread", repeat = false }
 
 # Core Applications
 "Mod+E" = { action = "spawn luciole", repeat = false }
@@ -130,16 +134,16 @@ hide_when_typing = true
 "Mod+Ctrl+WheelUp" = "workspace-previous"
 "Mod+Ctrl+WheelDown" = "workspace-next"
 "Mod+0" = { action = "workspace-focus-last", repeat = false }
-"Mod+1" = { action = "workspace-switch 1", repeat = false }
-"Mod+2" = { action = "workspace-switch 2", repeat = false }
-"Mod+3" = { action = "workspace-switch 3", repeat = false }
-"Mod+4" = { action = "workspace-switch 4", repeat = false }
-"Mod+5" = { action = "workspace-switch 5", repeat = false }
-"Mod+Shift+1" = { action = "window-move-to-workspace 1", repeat = false }
-"Mod+Shift+2" = { action = "window-move-to-workspace 2", repeat = false }
-"Mod+Shift+3" = { action = "window-move-to-workspace 3", repeat = false }
-"Mod+Shift+4" = { action = "window-move-to-workspace 4", repeat = false }
-"Mod+Shift+5" = { action = "window-move-to-workspace 5", repeat = false }
+"Mod+1" = { action = "workspace-switch --index 1", repeat = false }
+"Mod+2" = { action = "workspace-switch --index 2", repeat = false }
+"Mod+3" = { action = "workspace-switch --index 3", repeat = false }
+"Mod+4" = { action = "workspace-switch --index 4", repeat = false }
+"Mod+5" = { action = "workspace-switch --index 5", repeat = false }
+"Mod+Shift+1" = { action = "window-move-to-workspace --index 1", repeat = false }
+"Mod+Shift+2" = { action = "window-move-to-workspace --index 2", repeat = false }
+"Mod+Shift+3" = { action = "window-move-to-workspace --index 3", repeat = false }
+"Mod+Shift+4" = { action = "window-move-to-workspace --index 4", repeat = false }
+"Mod+Shift+5" = { action = "window-move-to-workspace --index 5", repeat = false }
 
 # Noctalia Session, Panels & Utilities
 "Mod+L" = { action = "spawn noctalia msg session lock", repeat = false }

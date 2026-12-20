@@ -59,7 +59,7 @@ Press **`Win + /`** anytime to open Umbriel's built-in live searchable full chea
 | Shortcut | Action |
 | :--- | :--- |
 | `Win` / `Win + Space` | Toggle Noctalia App Launcher |
-| `Win + Tab` / `Alt + Tab` / `Alt + Shift + Tab` | Workspace Overview (window & workspace quick jump) / Noctalia Window Switcher (forward/reverse) |
+| `Win + Tab` / `Alt + Tab` / `Alt + Shift + Tab` | Window Spread Overview (all open windows + workspace strip) / Noctalia Window Switcher (forward/reverse) |
 | `Win + Left/Right` | Snap window to left / right half |
 | `Win + Up` / `Win + Down` | Toggle maximize to screen edges (0px border) / minimize window |
 | `Win + Shift + Arrows` | Move window to edge (`left/right/up/down`) |
