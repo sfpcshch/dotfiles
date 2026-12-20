@@ -493,11 +493,11 @@ def _compare_pair_texts(repo_rel: str, repo_text: str, live_text: str) -> tuple[
     return norm_repo, norm_live
 
 
-def _plan_managed_changes() -> tuple[dict[str, str], list[tuple[str, object, object]]]:
-    """Inspect managed files and Noctalia state without mutating disk.
+def _deploy_file_actions() -> dict[str, str]:
+    """Inspect managed files without mutating disk.
 
-    Returns (file_actions_by_home_rel, noctalia_shadow_diffs) where each action is
-    one of: 'create', 'update', 'chmod', 'unchanged'.
+    Returns file_actions_by_home_rel where each action is one of:
+    'create', 'update', 'chmod', 'unchanged'.
     """
     actions: dict[str, str] = {}
     for repo_rel, home_rel in ALL_PAIRS:
@@ -528,8 +528,7 @@ def _plan_managed_changes() -> tuple[dict[str, str], list[tuple[str, object, obj
             actions[home_rel] = "chmod"
         else:
             actions[home_rel] = "unchanged"
-    shadows = check_noctalia_shadows()
-    return actions, shadows
+    return actions
 
 
 def run_diff() -> int:
@@ -538,6 +537,10 @@ def run_diff() -> int:
         live = _target_path(home_rel)
         repo = ROOT / repo_rel
         repo_text = repo.read_text(encoding="utf-8") if repo.is_file() else ""
+        if live.is_symlink():
+            print(f"SYMLINK LIVE: ~/{home_rel}")
+            diffs += 1
+            continue
         if not live.is_file():
             print(f"MISSING LIVE: ~/{home_rel}")
             diffs += 1
@@ -687,7 +690,10 @@ def _managed_noctalia_cfg() -> dict[str, object]:
     cfg = tomllib.loads(repo_path.read_text(encoding="utf-8")) if repo_path.is_file() else {}
     idle_override = _config_dir() / "noctalia" / "zz-power-idle.toml"
     if idle_override.is_file():
-        idle_data = tomllib.loads(idle_override.read_text(encoding="utf-8"))
+        try:
+            idle_data = tomllib.loads(idle_override.read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError:
+            idle_data = {}
         if isinstance(idle_data.get("idle"), dict):
             cfg["idle"] = idle_data["idle"]
     return cfg
@@ -698,7 +704,10 @@ def check_noctalia_shadows() -> list[tuple[str, object, object]]:
     if not (ROOT / "config/noctalia/config.toml").is_file() or not state_path.is_file():
         return []
     repo_cfg = _managed_noctalia_cfg()
-    state_cfg = tomllib.loads(state_path.read_text(encoding="utf-8"))
+    try:
+        state_cfg = tomllib.loads(state_path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        return [("<parse error>", "valid TOML", str(exc))]
     diffs = find_noctalia_shadow_diffs(repo_cfg, state_cfg)
     if "idle" in state_cfg and not any(k == "idle" or k.startswith("idle.") for k, _, _ in diffs):
         diffs.append(("idle", "<managed by power-idle>", state_cfg["idle"]))
@@ -729,37 +738,46 @@ def _delete_leaf_path(d: dict[str, object], path: tuple[str, ...]) -> bool:
     return False
 
 
-def clean_noctalia_state() -> None:
-    """Strip repo-managed keys and stale GUI junk from Noctalia settings.toml."""
+def _compute_cleaned_noctalia_state() -> tuple[Path, str] | None:
     repo_path = ROOT / "config/noctalia/config.toml"
     settings_path = _noctalia_state_path()
     if not repo_path.is_file() or not settings_path.is_file():
-        return
+        return None
 
     repo_cfg = _managed_noctalia_cfg()
     original_text = settings_path.read_text(encoding="utf-8")
-    state_cfg = tomllib.loads(original_text)
+    try:
+        state_cfg = tomllib.loads(original_text)
+    except tomllib.TOMLDecodeError as exc:
+        print(f"WARNING: Unable to parse {settings_path} ({exc}); skipping state cleanup.", file=sys.stderr)
+        return None
 
     changed = False
     for path in collect_leaf_paths(repo_cfg):
         if _delete_leaf_path(state_cfg, path):
             changed = True
-
     if "idle" in state_cfg:
         del state_cfg["idle"]
         changed = True
-
     if isinstance(repo_cfg.get("theme"), dict) and repo_cfg["theme"].get("source") == "wallpaper":
         if isinstance(state_cfg.get("theme"), dict) and "community_palette" in state_cfg["theme"]:
             del state_cfg["theme"]["community_palette"]
             changed = True
-
     if not changed:
-        return
+        return None
 
     _prune_empty_dicts(state_cfg)
     new_text = dump_toml(state_cfg)
-    if new_text != original_text:
+    if new_text == original_text:
+        return None
+    return settings_path, new_text
+
+
+def clean_noctalia_state() -> None:
+    """Strip repo-managed keys and stale GUI junk from Noctalia settings.toml."""
+    cleaned = _compute_cleaned_noctalia_state()
+    if cleaned is not None:
+        settings_path, new_text = cleaned
         write_atomic(settings_path, new_text)
 
 
@@ -1060,235 +1078,6 @@ def run_restore(target: str) -> int:
     return 0
 
 
-def _missing_packages() -> list[str] | None:
-    """Return missing package names from packages/cachyos-packages.txt, or None if unavailable."""
-    pkg_file = ROOT / "packages" / "cachyos-packages.txt"
-    if not pkg_file.is_file() or not shutil.which("pacman"):
-        return None
-    pkgs = [
-        l.strip()
-        for l in pkg_file.read_text(encoding="utf-8").splitlines()
-        if l.strip() and not l.strip().startswith("#")
-    ]
-    res = subprocess.run(["pacman", "-T", *pkgs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    missing = [p for p in res.stdout.splitlines() if p.strip()]
-    if res.returncode != 0 and not missing:
-        return None
-    return missing
-
-
-def _noctalia_state_needs_clean() -> bool:
-    repo_path = ROOT / "config/noctalia/config.toml"
-    settings_path = _noctalia_state_path()
-    if not repo_path.is_file() or not settings_path.is_file():
-        return False
-    repo_cfg = _managed_noctalia_cfg()
-    original_text = settings_path.read_text(encoding="utf-8")
-    state_cfg = tomllib.loads(original_text)
-    changed = False
-    for path in collect_leaf_paths(repo_cfg):
-        if _delete_leaf_path(state_cfg, path):
-            changed = True
-    if "idle" in state_cfg:
-        del state_cfg["idle"]
-        changed = True
-    if isinstance(repo_cfg.get("theme"), dict) and repo_cfg["theme"].get("source") == "wallpaper":
-        if isinstance(state_cfg.get("theme"), dict) and "community_palette" in state_cfg["theme"]:
-            del state_cfg["theme"]["community_palette"]
-            changed = True
-    if not changed:
-        return False
-    _prune_empty_dicts(state_cfg)
-    return dump_toml(state_cfg) != original_text
-
-
-def run_plan(skip_pkg: bool) -> int:
-    actions, shadows = _plan_managed_changes()
-    to_create = sorted(h for h, a in actions.items() if a == "create")
-    to_update = sorted(h for h, a in actions.items() if a == "update")
-    to_chmod = sorted(h for h, a in actions.items() if a == "chmod")
-    unchanged = sum(1 for a in actions.values() if a == "unchanged")
-    state_needs_clean = _noctalia_state_needs_clean()
-
-    print("==> Deployment plan (dry-run):")
-    print(f"  Files to create:          {len(to_create)}")
-    for h in to_create:
-        print(f"    + ~/{h}")
-    print(f"  Files to update:          {len(to_update)}")
-    for h in to_update:
-        print(f"    ~ ~/{h}")
-    print(f"  Files to fix +x:          {len(to_chmod)}")
-    for h in to_chmod:
-        print(f"    ! ~/{h}")
-    print(f"  Files unchanged:          {unchanged}")
-    print(f"  Noctalia state cleanup:   {'yes' if state_needs_clean else 'no'}")
-    print(f"  GUI overrides to clear:   {len(shadows)}")
-    for path, repo_val, state_val in shadows:
-        print(f"    - {path}: repo={repo_val!r} vs settings.toml={state_val!r}")
-
-    if not skip_pkg:
-        missing = _missing_packages()
-        if missing is None:
-            print("  Packages to install:      (skipped / pacman unavailable)")
-        else:
-            print(f"  Packages to install:      {len(missing)}")
-            for p in missing:
-                print(f"    + {p}")
-    else:
-        print("  Packages to install:      (skipped via --no-pkg)")
-
-    fontconfig_changed = actions.get(".config/fontconfig/conf.d/10-ui-fonts.conf") in ("create", "update")
-    hooks = ["power-idle --no-reload"]
-    if fontconfig_changed:
-        hooks.append("fc-cache")
-    if shutil.which("gsettings") and os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
-        hooks.append(f"gsettings ({len(GSETTINGS)} keys)")
-    if shutil.which("systemctl"):
-        hooks.append("systemctl --user enable arch-update.timer")
-    if shutil.which("busctl"):
-        hooks.append("fcitx5 classicui reload")
-    print("  Post-deploy hooks:        " + ", ".join(hooks))
-    will_snapshot = bool(to_create or to_update or to_chmod or state_needs_clean)
-    print(f"  Snapshot backup:          {'yes' if will_snapshot else 'no (no-op)'}")
-    print("\nNo changes have been applied.")
-    return 0
-
-
-def _read_fcitx_default_im() -> str | None:
-    profile = _config_dir() / "fcitx5" / "profile"
-    if not profile.is_file():
-        return None
-    for line in profile.read_text(encoding="utf-8").splitlines():
-        s = line.strip()
-        if s.startswith("DefaultIM="):
-            val = s.split("=", 1)[1].strip()
-            return val or None
-    return None
-
-
-def run_doctor() -> int:
-    ok_count = 0
-    warn_count = 0
-    err_count = 0
-
-    def report(level: str, msg: str) -> None:
-        nonlocal ok_count, warn_count, err_count
-        if level == "ok":
-            ok_count += 1
-            print(f"  ✓ {msg}")
-        elif level == "warn":
-            warn_count += 1
-            print(f"  ⚠ {msg}")
-        else:
-            err_count += 1
-            print(f"  ✗ {msg}")
-
-    print("Desktop")
-    for binary in ("umbriel", "noctalia", "luciole", "ghostty"):
-        if shutil.which(binary):
-            report("ok", f"{binary} installed")
-        else:
-            report("err", f"{binary} missing from PATH")
-
-    for name, cmd in (
-        ("umbriel", ["umbriel", "config", "validate"]),
-        ("noctalia", ["noctalia", "config", "validate"]),
-        ("luciole", ["luciole", "config", "validate", str(_config_dir() / "luciole" / "config.toml")]),
-    ):
-        if shutil.which(name):
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            if res.returncode == 0:
-                report("ok", f"{name} config valid")
-            else:
-                detail = res.stdout.strip().splitlines()[0] if res.stdout.strip() else f"exit {res.returncode}"
-                report("err", f"{name} config invalid ({detail})")
-
-    if shutil.which("noctalia"):
-        res = subprocess.run(["noctalia", "msg", "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if res.returncode == 0:
-            report("ok", "noctalia shell running")
-        else:
-            report("warn", "noctalia shell not running")
-
-    print("\nManaged Configs")
-    actions, shadows = _plan_managed_changes()
-    drifted = sorted(h for h, a in actions.items() if a in ("create", "update"))
-    non_exec = sorted(h for h, a in actions.items() if a == "chmod")
-    if not drifted and not non_exec:
-        report("ok", "all managed files match repository and permissions")
-    else:
-        for h in drifted:
-            report("warn", f"drift ({actions[h]}): ~/{h}")
-        for h in non_exec:
-            report("err", f"missing executable bit: ~/{h}")
-    if shadows:
-        for path, repo_val, state_val in shadows:
-            report("warn", f"Noctalia GUI shadow override: {path} (repo={repo_val!r}, live={state_val!r})")
-    else:
-        report("ok", "no Noctalia GUI shadow overrides")
-
-    print("\nTheme Palettes")
-    cfg_dir = _config_dir()
-    for label, rel in (
-        ("Umbriel palette", "umbriel/noctalia.toml"),
-        ("GTK3 palette", "gtk-3.0/noctalia.css"),
-        ("GTK4 palette", "gtk-4.0/noctalia.css"),
-        ("Qt6 palette", "qt6ct/colors/noctalia.conf"),
-    ):
-        if (cfg_dir / rel).is_file():
-            report("ok", f"{label} present (~/.config/{rel})")
-        else:
-            report("warn", f"{label} missing (~/.config/{rel})")
-
-    print("\nSession & Local Setup")
-    login_shell = os.environ.get("SHELL", "")
-    if shutil.which("getent"):
-        user = os.environ.get("USER") or Path.home().name
-        res = subprocess.run(["getent", "passwd", user], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        if res.returncode == 0 and ":" in res.stdout:
-            login_shell = res.stdout.strip().rsplit(":", 1)[-1]
-    if login_shell.endswith("/fish"):
-        report("ok", f"login shell is fish ({login_shell})")
-    else:
-        report("warn", f"login shell is {login_shell or 'unknown'} (expected fish)")
-
-    if shutil.which("systemctl"):
-        res = subprocess.run(
-            ["systemctl", "is-active", "power-profiles-daemon"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        if res.returncode == 0:
-            report("ok", "power-profiles-daemon active")
-        else:
-            report("warn", "power-profiles-daemon not active")
-
-    if shutil.which("pgrep"):
-        if subprocess.run(["pgrep", "-x", "fcitx5"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-            report("ok", "fcitx5 running")
-        else:
-            report("warn", "fcitx5 not running")
-    im = _read_fcitx_default_im()
-    if im:
-        report("ok", f"Fcitx5 DefaultIM configured: {im}")
-    else:
-        report("warn", "no DefaultIM configured in ~/.config/fcitx5/profile")
-
-    if (cfg_dir / "umbriel" / "local.toml").is_file():
-        report("ok", "machine-local Umbriel override present (~/.config/umbriel/local.toml)")
-    else:
-        report("warn", "no ~/.config/umbriel/local.toml (optional per-machine display scale)")
-
-    for app in ("thorium-browser", "mpv"):
-        if shutil.which(app):
-            report("ok", f"{app} installed")
-        else:
-            report("warn", f"{app} not found in PATH")
-
-    print(f"\nSummary: {ok_count} ok, {warn_count} warning(s), {err_count} error(s)")
-    return 1 if err_count > 0 else 0
-
-
 def run_deploy(skip_pkg: bool) -> int:
     warnings: list[str] = []
     if not skip_pkg and not install_packages(warnings=warnings):
@@ -1314,8 +1103,8 @@ def run_deploy(skip_pkg: bool) -> int:
         ):
             return 1
 
-    actions, _ = _plan_managed_changes()
-    state_needs_clean = _noctalia_state_needs_clean()
+    actions = _deploy_file_actions()
+    state_needs_clean = _compute_cleaned_noctalia_state() is not None
     has_file_changes = any(a != "unchanged" for a in actions.values())
     fontconfig_changed = actions.get(".config/fontconfig/conf.d/10-ui-fonts.conf") in ("create", "update")
 
@@ -1357,7 +1146,7 @@ def run_deploy(skip_pkg: bool) -> int:
         write_atomic(backup_dir / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
         _prune_snapshots(keep=4, protect={backup_dir})
 
-    clean_noctalia_state()
+    clean_noctalia_state() if state_needs_clean else None
 
     power_idle_bin = HOME / ".local/bin/power-idle"
     if power_idle_bin.is_file():
@@ -1433,8 +1222,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Umbriel + Noctalia CachyOS dotfiles manager")
     parser.add_argument("--no-pkg", "--no-packages", action="store_true", help="Skip package verification/installation")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("-p", "--plan", action="store_true", help="Show a read-only deployment plan without making changes")
-    group.add_argument("--doctor", action="store_true", help="Run a read-only health check of desktop, configs, and session")
     group.add_argument("-s", "--save", action="store_true", help="Save active $HOME configs back into dotfiles")
     group.add_argument("-d", "--diff", action="store_true", help="Show normalized diff between $HOME and dotfiles")
     group.add_argument(
@@ -1447,14 +1234,10 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    if args.no_pkg and (args.save or args.diff or args.doctor or args.restore is not None):
-        parser.error("--no-pkg only applies to deploy and --plan modes")
+    if args.no_pkg and (args.save or args.diff or args.restore is not None):
+        parser.error("--no-pkg only applies to deploy mode")
     if args.restore is not None:
         return run_restore(args.restore)
-    if args.doctor:
-        return run_doctor()
-    if args.plan:
-        return run_plan(skip_pkg=args.no_pkg)
     if args.save:
         return run_save()
     if args.diff:

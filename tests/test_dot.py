@@ -1009,54 +1009,50 @@ class TestDotfiles(unittest.TestCase):
                 rc_clean = dot.run_save()
                 self.assertEqual(rc_clean, 0)
 
-    def test_run_plan_is_readonly_and_reports_changes(self) -> None:
+    def test_diff_detects_symlink_live_file(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
             fake_home = td_path / "home"
             fake_cfg = td_path / "cfg"
             fake_state = td_path / "state"
-            (fake_state / "noctalia").mkdir(parents=True)
-            (fake_state / "noctalia/settings.toml").write_text("[bar.default]\nthickness = 36\n", encoding="utf-8")
+            real_file = td_path / "real_ghostty"
+            real_file.write_text((ROOT / "config/ghostty/config.ghostty").read_text(encoding="utf-8"), encoding="utf-8")
+            sym_dst = fake_cfg / "ghostty" / "config.ghostty"
+            sym_dst.parent.mkdir(parents=True)
+            sym_dst.symlink_to(real_file)
 
             stdout_buf = io.StringIO()
             with (
-                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state), "DBUS_SESSION_BUS_ADDRESS": ""}),
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state)}),
                 mock.patch.object(dot, "HOME", fake_home),
-                mock.patch.object(dot.shutil, "which", return_value=None),
+                mock.patch.object(dot, "ALL_PAIRS", [("config/ghostty/config.ghostty", ".config/ghostty/config.ghostty")]),
                 contextlib.redirect_stdout(stdout_buf),
             ):
-                rc = dot.run_plan(skip_pkg=True)
+                rc = dot.run_diff()
+            self.assertEqual(rc, 1)
+            self.assertIn("SYMLINK LIVE: ~/.config/ghostty/config.ghostty", stdout_buf.getvalue())
 
-            self.assertEqual(rc, 0)
-            out = stdout_buf.getvalue()
-            self.assertIn("Files to create:", out)
-            self.assertIn("GUI overrides to clear:   1", out)
-            self.assertIn("No changes have been applied.", out)
-            self.assertFalse((fake_cfg / "ghostty" / "config.ghostty").exists())
-
-    def test_run_doctor_readonly_in_temp_env(self) -> None:
+    def test_malformed_noctalia_settings_does_not_crash(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
-            fake_home = td_path / "home"
             fake_cfg = td_path / "cfg"
             fake_state = td_path / "state"
-            stdout_buf = io.StringIO()
-            with (
-                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state), "SHELL": "/bin/fish"}),
-                mock.patch.object(dot, "HOME", fake_home),
-                mock.patch.object(dot.shutil, "which", return_value=None),
-                contextlib.redirect_stdout(stdout_buf),
-            ):
-                rc = dot.run_doctor()
+            settings = fake_state / "noctalia" / "settings.toml"
+            settings.parent.mkdir(parents=True)
+            settings.write_text("bad = [toml\n", encoding="utf-8")
 
-            self.assertEqual(rc, 1)  # Core binaries mocked as missing
-            out = stdout_buf.getvalue()
-            self.assertIn("Desktop", out)
-            self.assertIn("Managed Configs", out)
-            self.assertIn("Theme Palettes", out)
-            self.assertIn("Session & Local Setup", out)
-            self.assertIn("Summary:", out)
-            self.assertFalse(fake_cfg.exists())
+            stderr_buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(fake_cfg), "XDG_STATE_HOME": str(fake_state)}),
+                contextlib.redirect_stderr(stderr_buf),
+            ):
+                shadows = dot.check_noctalia_shadows()
+                self.assertEqual(len(shadows), 1)
+                self.assertEqual(shadows[0][0], "<parse error>")
+                dot.clean_noctalia_state()
+
+            self.assertIn("Unable to parse", stderr_buf.getvalue())
+            self.assertEqual(settings.read_text(encoding="utf-8"), "bad = [toml\n")
 
     def test_deploy_surfaces_integration_failure_as_warning(self) -> None:
         with tempfile.TemporaryDirectory() as td:

@@ -19,17 +19,6 @@ git clone https://github.com/sfpcshch/dotfiles.git ~/dotfiles && cd ~/dotfiles &
   ./install.sh --no-pkg
   ```
 
-* **Preview deployment plan without modifying files (`--no-pkg` optional):**
-  ```fish
-  ./install.sh --plan
-  ./install.sh --plan --no-pkg
-  ```
-
-* **Run a read-only desktop, config, palette, and session health check:**
-  ```fish
-  ./install.sh --doctor
-  ```
-
 * **Preview normalized differences between `$HOME` and `~/dotfiles` (including script executable bits and Noctalia `settings.toml` shadow overrides; exits `1` on drift):**
   ```fish
   ./install.sh --diff
