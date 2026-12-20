@@ -806,6 +806,7 @@ def _is_valid_snapshot(snap: Path) -> tuple[bool, str]:
             and data.get("version") == 1
             and data.get("complete") is True
             and isinstance(data.get("entries"), dict)
+            and len(data["entries"]) > 0
         ):
             return False, "incomplete/invalid"
         for entry in data["entries"].values():
@@ -833,6 +834,8 @@ def _prune_snapshots(keep: int = 4, protect: set[Path] | None = None) -> None:
         if _is_temp_snapshot(p):
             if p.resolve() not in protected:
                 shutil.rmtree(p, ignore_errors=True)
+        elif not _is_valid_snapshot(p)[0]:
+            continue
         elif p.name.startswith("pre-restore_"):
             pre_restore.append(p)
         else:

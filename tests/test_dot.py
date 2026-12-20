@@ -833,6 +833,53 @@ class TestDotfiles(unittest.TestCase):
             self.assertIn("fake-aur-pkg", stderr_buf.getvalue())
             self.assertNotIn("INSTALLATION COMPLETED SUCCESSFULLY", stdout_buf.getvalue())
 
+    def test_snapshot_rejects_empty_entries_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            snap = Path(td) / "20261220_100000_000001"
+            snap.mkdir()
+            (snap / "manifest.json").write_text(
+                json.dumps({"version": 1, "complete": True, "entries": {}}),
+                encoding="utf-8",
+            )
+            valid, _ = dot._is_valid_snapshot(snap)
+            self.assertFalse(valid)
+
+    def test_prune_ignores_invalid_snapshots_when_enforcing_retention(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            backups = Path(td) / "backups"
+            backups.mkdir()
+            valid_old = backups / "20261220_090000_000001"
+            payload = valid_old / "files/.config/ghostty/config.ghostty"
+            payload.parent.mkdir(parents=True)
+            payload.write_text("ok\n", encoding="utf-8")
+            (valid_old / "manifest.json").write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "complete": True,
+                        "entries": {
+                            ".config/ghostty/config.ghostty": {
+                                "state": "file",
+                                "backup_rel": "files/.config/ghostty/config.ghostty",
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            for i in range(1, 5):
+                bad = backups / f"20261220_10000{i}_000001"
+                bad.mkdir()
+                (bad / "manifest.json").write_text(
+                    json.dumps({"version": 1, "complete": True, "entries": {}}),
+                    encoding="utf-8",
+                )
+
+            with mock.patch.object(dot, "BACKUP_ROOT", backups):
+                dot._prune_snapshots(keep=4)
+
+            self.assertTrue(valid_old.is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()

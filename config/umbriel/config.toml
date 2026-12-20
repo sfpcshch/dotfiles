@@ -40,6 +40,9 @@ corner_radius = 0
 [appearance.title_bar]
 mode = "negotiated"
 
+[animation.dim_unfocused]
+dim = 0.12
+
 # ==============================================================================
 # Input — Keyboard & Cursor
 # ==============================================================================

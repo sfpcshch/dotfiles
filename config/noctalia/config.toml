@@ -106,7 +106,7 @@ item_spacing = 14
 icon_scale = 1.35
 active_opacity = 1.0
 inactive_opacity = 1.0
-pinned_opacity = 0.65
+pinned_opacity = 0.85
 show_active_indicator = true
 active_indicator_color = "primary"
 pinned = [
@@ -157,9 +157,10 @@ length = 16
 type = "spacer"
 
 [notification]
-background_opacity = 0.60
+background_opacity = 0.70
 history_retention_hours = 72
-max_visible = 5
+max_visible = 3
+offset_y = 32
 
 [osd]
 background_opacity = 0.50
@@ -173,3 +174,6 @@ enabled = true
 
 [audio]
 sound_theme = "macos-sequoia"
+
+[battery]
+warning_threshold = 15
