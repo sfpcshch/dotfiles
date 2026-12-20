@@ -23,4 +23,14 @@ if status is-interactive
         set -gx EDITOR micro
         set -gx VISUAL micro
     end
+
+    if type -q fd
+        set -gx FZF_DEFAULT_COMMAND 'fd --hidden --follow --exclude .git'
+        set -gx FZF_CTRL_T_COMMAND "$FZF_DEFAULT_COMMAND"
+        set -gx FZF_ALT_C_COMMAND 'fd --type d --hidden --follow --exclude .git'
+    end
+
+    if type -q fzf
+        fzf --fish | source
+    end
 end
