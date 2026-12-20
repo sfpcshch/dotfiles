@@ -19,7 +19,6 @@ honor_restored_maximize = true
 
 # Base PATH, Browser, Terminal, Qt, GTK, and Fcitx5 vars live in ~/.config/environment.d/
 [environment]
-GDK_BACKEND = "wayland,x11,*"
 _JAVA_AWT_WM_NONREPARENTING = "1"
 ELECTRON_OZONE_PLATFORM_HINT = "auto"
 
@@ -219,7 +218,13 @@ natural_scroll = false
 match.app_id = "^(com\\.ayugram\\.desktop|AyuGram|[Tt]horium-.*|[Cc]hromium.*|[Gg]oogle-chrome.*|[Aa]ntigravity.*)$"
 title_bar = "off"
 
-# Hide borders and shadows automatically when maximized to screen edges (Win+Shift+M)
+# Hide borders and shadows automatically when maximized (Win+Up/Win+M or Win+Shift+M)
+[[window_rule]]
+match.is_maximized = true
+border_width = 0
+outer_border_width = 0
+shadow = false
+
 [[window_rule]]
 match.is_maximized_to_edges = true
 border_width = 0
@@ -229,19 +234,10 @@ shadow = false
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.Noctalia$"
 default_floating = true
-blur = true
-blur_optimized = false
 
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
 default_floating = true
-
-[[window_rule]]
-match.title = "^notificationtoasts_.+_desktop"
-default_floating = true
-default_position = { x = 0, y = 0, anchor = "bottom_right" }
-default_focused = false
-default_pinned = true
 
 # ==============================================================================
 # Layer Rules — Frosted Glass Blur for Noctalia Shell Surfaces

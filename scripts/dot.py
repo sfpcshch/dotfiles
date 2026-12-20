@@ -58,7 +58,6 @@ PLAIN_FILES = [
     ("config/paru/paru.conf", ".config/paru/paru.conf"),
     ("config/umbriel/config.toml", ".config/umbriel/config.toml"),
     ("config/xdg-desktop-portal/umbriel-portals.conf", ".config/xdg-desktop-portal/umbriel-portals.conf"),
-    ("icons/default/index.theme", ".icons/default/index.theme"),
 ]
 
 FCITX_STRIPPED = [

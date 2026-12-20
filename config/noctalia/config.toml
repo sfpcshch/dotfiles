@@ -5,16 +5,16 @@ concave_edge_corners = false
 center = [ "launcher", "Spacer_Launch", "taskbar" ]
 end = [
     "tray",
-    "Spacer_2",
+    "spacer",
     "clipboard",
-    "Spacer_2",
+    "spacer",
     "network",
     "volume",
     "battery",
-    "Spacer_2",
+    "spacer",
     "date",
     "clock",
-    "Spacer_2",
+    "spacer",
     "notifications",
     "Spacer",
     "show_desktop"
@@ -35,7 +35,6 @@ circular_avatar = false
 corner_radius_scale = 0.0
 launch_apps_as_systemd_services = true
 polkit_agent = true
-settings_window_translucent = true
 setup_wizard_enabled = false
 umbriel_overview_close_on_launch_enabled = true
 umbriel_overview_type_to_launch_enabled = true
@@ -51,14 +50,12 @@ mru = true
 
 [shell.panel]
 transparency_mode = "glass"
-floating_offset = 0
 control_center_placement = "floating"
 control_center_position = "bottom_right"
 launcher_position = "bottom_center"
 session_placement = "floating"
 session_position = "bottom_left"
 clipboard_position = "bottom_right"
-open_near_click_session = true
 
 [theme]
 mode = "dark"
@@ -69,10 +66,6 @@ terminal_colors = "standard"
     [theme.templates]
     builtin_ids = [ "umbriel", "ghostty", "btop", "gtk3", "gtk4", "luciole", "qt" ]
     community_ids = [ "antigravity", "discord", "papirus-icons", "micro", "fastfetch", "fcitx5", "bat", "starship" ]
-
-[backdrop]
-enabled = true
-tint_intensity = 0.6
 
 [hooks]
 started = [ "power-idle.sh --startup" ]
@@ -85,11 +78,7 @@ bluetooth_disabled = [ "rfkill block bluetooth" ]
 length = 6
 type = "spacer"
 
-[widget.Spacer_2]
-type = "spacer"
-
 [widget.workspaces]
-type = "workspaces"
 style = "regular"
 hide_when_empty = false
 show_labels = false
