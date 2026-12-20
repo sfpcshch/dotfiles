@@ -1,6 +1,7 @@
 # Umbriel Configuration — Windows-style Stacking + Sharp Noctalia Ecosystem
 # Validate edits with: umbriel config validate
 
+# Includes load BEFORE this file; keep machine-local keys in local.toml disjoint from config.toml.
 [include.optional]
 files = ["local.toml", "noctalia.toml"]
 
@@ -221,6 +222,13 @@ blur_optimized = false
 [[window_rule]]
 match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
 default_floating = true
+
+# Float browser Picture-in-Picture windows in the bottom-right corner
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_maximize = false
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
 
 # ==============================================================================
 # Layer Rules — Frosted Glass Blur for Noctalia Shell Surfaces

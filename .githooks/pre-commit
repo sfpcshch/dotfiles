@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+python3 -B -m py_compile scripts/dot.py bin/power-idle bin/wallpaper
+python3 -B -m unittest discover -s tests

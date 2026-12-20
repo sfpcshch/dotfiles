@@ -166,6 +166,9 @@ noctalia msg settings-toggle
 
 # Run dotfile unit tests:
 python3 -B -m unittest discover -s tests -v
+
+# Enable local pre-commit validation hook (runs config validators + unit tests):
+git config core.hooksPath .githooks
 ```
 
 ### Behavior Notes
@@ -176,7 +179,7 @@ python3 -B -m unittest discover -s tests -v
 * **Per-machine local overrides (untracked):** `~/.config/umbriel/local.toml` and `~/.config/environment.d/20-local.conf` (see Post-Install Notes above).
 * **Native frosted glass:** Noctalia shell panels, bar/OSD (`0.50`), detached tray drawer (`0.60`), notifications (`0.70`), Settings (`settings_window_translucent = true`), Lockscreen (`blurred_desktop = true`), Luciole (`0.78`), and Ghostty (`0.78`) all use native compositor blur with `0px` sharp corners.
 * **Shell defaults:** `config/fish/config.fish` sources `/usr/share/cachyos-fish-config/cachyos-config.fish` when present, so distro shell updates still apply cleanly.
-* **Technical gotchas (aesthetic/UX settings remain open to experiment):** Keep `equibop` out of Umbriel's `title_bar = "off"` rule (it relies on SSD controls); at `scale = 1.25`, keep bar `thickness` a multiple of `4px` to avoid 1px subpixel seams; `wlr-randr` is intentionally unused.
+* **Technical gotchas (aesthetic/UX settings remain open to experiment):** Keep `equibop` out of Umbriel's `title_bar = "off"` rule (it relies on SSD controls); at `scale = 1.25`, keep bar `thickness` a multiple of `4px` to avoid 1px subpixel seams; `wlr-randr` is intentionally unused; `config/thorium-flags.conf` provides native Wayland + keyring flags for Thorium. See [AGENTS.md](AGENTS.md) for the full list of technical invariants.
 
 ### Configuration Ownership
 

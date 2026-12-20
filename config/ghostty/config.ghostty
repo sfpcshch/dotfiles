@@ -6,6 +6,7 @@ background-blur = true
 window-padding-x = 6
 window-padding-y = 4
 window-padding-balance = true
+resize-overlay = never
 
 # Typography
 font-family = MesloLGS Nerd Font

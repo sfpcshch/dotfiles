@@ -1115,5 +1115,110 @@ class TestDotfiles(unittest.TestCase):
             self.assertEqual(settings.read_text(encoding="utf-8"), "bad = [toml\n")
 
 
+class TestRepoConfigValidation(unittest.TestCase):
+    def test_umbriel_repo_config_validates(self) -> None:
+        if shutil.which("umbriel") is None:
+            self.skipTest("umbriel binary not installed")
+        res = subprocess.run(
+            ["umbriel", "config", "validate", "-c", str(ROOT / "config/umbriel/config.toml")],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout)
+
+    def test_noctalia_repo_and_power_idle_configs_validate(self) -> None:
+        if shutil.which("noctalia") is None:
+            self.skipTest("noctalia binary not installed")
+        repo_res = subprocess.run(
+            ["noctalia", "config", "validate", str(ROOT / "config/noctalia/config.toml")],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        self.assertEqual(repo_res.returncode, 0, repo_res.stdout)
+
+        with tempfile.TemporaryDirectory() as td:
+            for mode in ("ac", "battery"):
+                target = Path(td) / f"power-{mode}.toml"
+                env = dict(
+                    os.environ,
+                    POWER_IDLE_FORCE_MODE=mode,
+                    POWER_IDLE_TARGET_PATH=str(target),
+                )
+                subprocess.run(
+                    [str(ROOT / "bin/power-idle"), "--no-reload"],
+                    env=env,
+                    check=True,
+                )
+                res = subprocess.run(
+                    ["noctalia", "config", "validate", str(target)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                self.assertEqual(res.returncode, 0, f"{mode}: {res.stdout}")
+
+    def test_luciole_repo_config_validates(self) -> None:
+        if shutil.which("luciole") is None:
+            self.skipTest("luciole binary not installed")
+        res = subprocess.run(
+            ["luciole", "config", "validate", str(ROOT / "config/luciole/config.toml")],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout)
+
+    def test_ghostty_repo_config_validates_in_clean_xdg(self) -> None:
+        if shutil.which("ghostty") is None:
+            self.skipTest("ghostty binary not installed")
+        self.assertTrue(dot.validate_ghostty_config(ROOT / "config/ghostty/config.ghostty"))
+        with tempfile.TemporaryDirectory() as td:
+            bad_cfg = Path(td) / "bad.ghostty"
+            bad_cfg.write_text("not-a-real-key = 123\n", encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertFalse(dot.validate_ghostty_config(bad_cfg))
+
+    def test_shell_and_structured_configs_parse(self) -> None:
+        if shutil.which("fish") is not None:
+            res = subprocess.run(
+                ["fish", "-n", str(ROOT / "config/fish/config.fish")],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout)
+
+        if shutil.which("bash") is not None:
+            res = subprocess.run(
+                [
+                    "bash",
+                    "-n",
+                    str(ROOT / "install.sh"),
+                    str(ROOT / "scripts/cachyos-system-setup.sh"),
+                    str(ROOT / ".githooks/pre-commit"),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout)
+
+        tomllib.loads((ROOT / "config/starship.toml").read_text(encoding="utf-8"))
+        json.loads((ROOT / "config/micro/settings.json").read_text(encoding="utf-8"))
+        dot._normalize_jsonc((ROOT / "config/fastfetch/config.jsonc").read_text(encoding="utf-8"))
+
+        thorium_lines = [
+            line.strip()
+            for line in (ROOT / "config/thorium-flags.conf").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        self.assertTrue(thorium_lines, "config/thorium-flags.conf should define at least one flag")
+        for line in thorium_lines:
+            self.assertNotEqual(line, "--")
+            self.assertTrue(line.startswith("--"), f"Invalid thorium flag line: {line!r}")
+
+
 if __name__ == "__main__":
     unittest.main()

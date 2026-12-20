@@ -63,6 +63,7 @@ MANAGED_FILES: tuple[ManagedFile, ...] = (
     ManagedFile("config/micro/settings.json", ".config/micro/settings.json"),
     ManagedFile("config/noctalia/config.toml", ".config/noctalia/config.toml"),
     ManagedFile("config/paru/paru.conf", ".config/paru/paru.conf"),
+    ManagedFile("config/thorium-flags.conf", ".config/thorium-flags.conf"),
     ManagedFile("config/umbriel/config.toml", ".config/umbriel/config.toml"),
     ManagedFile("config/xdg-desktop-portal/umbriel-portals.conf", ".config/xdg-desktop-portal/umbriel-portals.conf"),
     ManagedFile("config/fcitx5/config", ".config/fcitx5/config", strategy="fcitx_stripped"),
@@ -783,14 +784,34 @@ def clean_noctalia_state() -> None:
         write_atomic(settings_path, new_text)
 
 
-def _run_checked(cmd: list[str], label: str) -> bool:
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def _run_checked(cmd: list[str], label: str, env: dict[str, str] | None = None) -> bool:
+    kwargs: dict[str, object] = {
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.STDOUT,
+        "text": True,
+    }
+    if env is not None:
+        kwargs["env"] = env
+    res = subprocess.run(cmd, **kwargs)
     if res.returncode != 0:
         print(f"ERROR: {label} failed (exit {res.returncode}):", file=sys.stderr)
         if res.stdout.strip():
             print(res.stdout.strip(), file=sys.stderr)
         return False
     return True
+
+
+def validate_ghostty_config(config_path: Path) -> bool:
+    """Validate a Ghostty config in an isolated XDG_CONFIG_HOME with a dummy noctalia theme."""
+    with tempfile.TemporaryDirectory() as td:
+        theme_file = Path(td) / "ghostty" / "themes" / "noctalia"
+        theme_file.parent.mkdir(parents=True, exist_ok=True)
+        theme_file.write_text("", encoding="utf-8")
+        return _run_checked(
+            ["ghostty", "+validate-config", f"--config-file={config_path}"],
+            "ghostty pre-validation",
+            env=dict(os.environ, XDG_CONFIG_HOME=td),
+        )
 
 
 def _validate_and_reload() -> bool:
@@ -1103,6 +1124,9 @@ def run_deploy(skip_pkg: bool) -> int:
             ["luciole", "config", "validate", str(ROOT / "config/luciole/config.toml")],
             "luciole pre-validation",
         ):
+            return 1
+    if shutil.which("ghostty"):
+        if not validate_ghostty_config(ROOT / "config/ghostty/config.ghostty"):
             return 1
 
     actions = _deploy_file_actions()
