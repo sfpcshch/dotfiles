@@ -50,6 +50,7 @@ fetch_exchange_rates = false
 mru = true
 
 [shell.panel]
+borders = false
 transparency_mode = "glass"
 floating_offset = 0
 control_center_placement = "floating"
@@ -166,11 +167,13 @@ type = "spacer"
 
 [notification]
 background_opacity = 0.60
+border = false
 history_retention_hours = 72
 max_visible = 5
 
 [osd]
 background_opacity = 0.50
+border = false
 
 [lockscreen]
 grace_period_seconds = 5
