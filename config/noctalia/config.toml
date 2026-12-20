@@ -20,10 +20,10 @@ end = [
     "show_desktop"
 ]
 margin_ends = 0
-padding = 4
+padding = 6
 radius = 0
 start = [ "Spacer", "workspaces" ]
-thickness = 24
+thickness = 28
 
 [wallpaper.default]
 path = "/usr/share/wallpapers/cachyos-wallpapers/cachysurf4.jpg"
@@ -85,9 +85,9 @@ style = "regular"
 hide_when_empty = false
 show_labels = false
 capsule_radius = 0
-pill_scale = 0.48
-active_pill_size = 2.2
-inactive_pill_size = 1.0
+pill_scale = 0.35
+active_pill_size = 2.4
+inactive_pill_size = 0.7
 change_color_on_hover = true
 focused_color = "secondary"
 occupied_color = "on_surface_variant"

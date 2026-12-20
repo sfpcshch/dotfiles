@@ -50,7 +50,6 @@ corner_radius = 0
 
 [appearance.title_bar]
 mode = "negotiated"
-height = 24
 button_corner_radius = 0
 
 [appearance.tab_bar]
