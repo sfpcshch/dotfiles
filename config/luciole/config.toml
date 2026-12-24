@@ -3,3 +3,5 @@ corner_radius_scale = 0.0
 background_opacity = 0.78
 show_type_column = false
 sidebar_width = 170
+always_show_tab_bar = false
+single_click_location_edit = true
