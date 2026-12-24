@@ -25,9 +25,6 @@ radius = 0
 start = [ "Spacer", "workspaces" ]
 thickness = 28
 
-[wallpaper.default]
-path = "/usr/share/wallpapers/cachyos-wallpapers/cachysurf4.jpg"
-
 # Idle timeouts (AC vs Battery) are managed by bin/power-idle -> ~/.config/noctalia/zz-power-idle.toml
 
 [shell]

@@ -10,7 +10,6 @@ xorg-xwayland
 adw-gtk-theme
 papirus-icon-theme
 adwaita-cursors
-cachyos-wallpapers
 macos-sequoia-sound-theme
 qt6ct
 cachyos-recovery
