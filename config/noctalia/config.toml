@@ -92,7 +92,7 @@ custom_image = "/usr/share/icons/hicolor/scalable/apps/org.cachyos.hello.svg"
 scale = 1.3
 
 [widget.network]
-peek = true
+show_label = false
 
 [widget.taskbar]
 item_spacing = 14
@@ -134,7 +134,7 @@ tooltip = "Show Desktop"
 left = "exec umbriel msg workspace-toggle-show-desktop"
 
 [widget.volume]
-peek = true
+show_label = false
 
 [widget.Spacer_Launch]
 length = 16
