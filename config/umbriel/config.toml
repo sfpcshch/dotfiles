@@ -50,6 +50,8 @@ mode = "negotiated"
 # ==============================================================================
 [input.keyboard]
 numlock_toggle = true
+repeat_delay = 300
+repeat_rate = 35
 
 [input.cursor]
 theme = "Adwaita"
