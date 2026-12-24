@@ -11,7 +11,7 @@ files = ["local.toml", "noctalia.toml"]
 [general]
 autostart = [
     "noctalia",
-    "fcitx5 -d --disable xim,xcb",
+    "fcitx5 -d",
     "wallpaper boot",
 ]
 show_cheatsheet = false
