@@ -74,6 +74,12 @@
       "format": "{?days}{days}d {?}{?hours}{hours}h {?}{minutes}m"
     },
     {
+      "type": "localip",
+      "key": "󰩟",
+      "showPrefixLen": false,
+      "format": "{ipv4}"
+    },
+    {
       "type": "custom",
       "format": "{#title}── hardware ─────────{#}"
     },
@@ -91,11 +97,6 @@
     {
       "type": "memory",
       "key": "",
-      "format": "{used~0,-1}/{total~0,-1} ({percentage})"
-    },
-    {
-      "type": "swap",
-      "key": "󰓡",
       "format": "{used~0,-1}/{total~0,-1} ({percentage})"
     },
     {
